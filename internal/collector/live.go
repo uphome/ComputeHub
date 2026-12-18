@@ -84,11 +84,18 @@ func Stream(parent context.Context, p connection.Profile, password string, publi
 		return reason
 	}
 	defer pipes.In.Close()
+	wait := func() string {
+		reason := pipes.Wait()
+		if ctx.Err() != nil && reason != connection.Auth && reason != connection.HostKey {
+			return "timeout"
+		}
+		return reason
+	}
 	// Cancel before waiting on protocol errors. Let OpenSSH report auth failures on EOF.
 	scan := bufio.NewScanner(pipes.Out)
 	scan.Buffer(make([]byte, 4096), 512*1024)
 	if _, err := io.WriteString(pipes.In, probe); err != nil {
-		return pipes.Wait()
+		return wait()
 	}
 	// Wait for the Python bootstrap to consume exactly len(probe) bytes.
 	// Shell banners can precede the ready marker.
@@ -100,20 +107,16 @@ func Stream(parent context.Context, p connection.Profile, password string, publi
 		}
 	}
 	if !ready {
-		return pipes.Wait()
+		return wait()
 	}
 	var stats *model.ProbeStats
 	bytes := 0
 	for {
 		if _, err := io.WriteString(pipes.In, "?"); err != nil {
-			return pipes.Wait()
+			return wait()
 		}
 		if !scan.Scan() {
-			reason = pipes.Wait()
-			if ctx.Err() != nil {
-				return "timeout"
-			}
-			return reason
+			return wait()
 		}
 		n, ok := decode(scan.Bytes(), p.User)
 		if !ok {
@@ -136,7 +139,9 @@ func Stream(parent context.Context, p connection.Profile, password string, publi
 		if n.Source == "smi" {
 			interval = 12 * time.Second
 		}
-		timeout.Reset(interval + 16*time.Second)
+		// Give a short network outage time to heal. The service independently
+		// expires stale samples much earlier, even while SSH is still open.
+		timeout.Reset(interval + 30*time.Second)
 		select {
 		case <-ctx.Done():
 			pipes.Wait()

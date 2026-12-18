@@ -175,7 +175,7 @@ func TestSSHLoginAndStreaming(t *testing.T) {
 	cfg.AddHostKey(signer)
 	done := make(chan error, 1)
 	go func() {
-		for i := 0; i < 3; i++ {
+		for i := 0; i < 4; i++ {
 			raw, e := listener.Accept()
 			if e != nil {
 				done <- e
@@ -228,6 +228,14 @@ func TestSSHLoginAndStreaming(t *testing.T) {
 					probe = `"probe":{"seconds":301,"samples":101,"done":true,"peakKiB":20480,"meanMs":1.2,"cpuPct":0.2},`
 				}
 				fmt.Fprintln(stream, "{"+probe+`"source":"nvml","cpu":10,"ram":20,"gpus":[{"name":"test","index":0,"util":0,"usedMiB":0,"totalMiB":4096,"processes":[]}]}`)
+				if i == 2 {
+					// Drop the first healthy transport without sending an exit status.
+					c.Close()
+					break
+				}
+			}
+			if i == 2 {
+				continue
 			}
 			if _, e = scan.ReadByte(); e == nil {
 				done <- fmt.Errorf("connection still open")
@@ -275,13 +283,13 @@ func TestSSHLoginAndStreaming(t *testing.T) {
 		if w.Code != 200 {
 			t.Fatal(w.Body.String())
 		}
-		deadline := time.Now().Add(7 * time.Second)
+		deadline := time.Now().Add(17 * time.Second)
 		for {
 			n := l.Sample(time.Now()).Nodes[0]
-			if n.Status == expected && (i < 2 || n.GPUs[0].Seconds >= 2) {
+			if n.Status == expected && (i < 2 || n.Reconnect != nil && n.Reconnect.Attempts == 1 && n.Reconnect.RecoveredAt > 0 && n.GPUs[0].Seconds >= 2) {
 				break
 			}
-			if time.Now().After(deadline) || (n.Status != "connecting" && n.Status != expected) {
+			if time.Now().After(deadline) || (n.Status != "connecting" && n.Status != expected && !(i == 2 && (n.Status == "retry_wait" || n.Status == "reconnecting"))) {
 				t.Fatalf("want %s, got %s", expected, n.Status)
 			}
 			time.Sleep(20 * time.Millisecond)

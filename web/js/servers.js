@@ -5,7 +5,9 @@ const labels = {
   disconnected: '未连接',
   connecting: '正在连接…',
   online: '已连接',
-  stale: '数据已过期',
+  stale: '数据已过期，等待新样本',
+  retry_wait: '等待自动重连',
+  reconnecting: '正在重连…',
   auth_required: '需要认证，请检查账号、密码或密钥',
   host_key: '主机密钥未通过验证，请在终端核对',
   unreachable: 'SSH 连接失败，请检查网络、端口或 VPN',
@@ -26,6 +28,24 @@ const labels = {
 export const reason = (n) => labels[n.status] || '尚未获取状态';
 const action = (cmd, title, id = '', cls = '') =>
   `<button class="btn ${cls}" data-cmd="${cmd}" data-id="${esc(id)}">${title}</button>`;
+function connectionHistory(n, now) {
+  const r = n.reconnect;
+  const last = n.lastSample;
+  let text = '';
+  if (r) {
+    const cause = r.reason === 'timeout' ? '采集超时' : '网络中断';
+    let state = '已停止重连';
+    if (r.recoveredAt) state = time(r.recoveredAt) + ' 已恢复';
+    else if (r.nextAt) state = Math.max(0, Math.ceil((r.nextAt - now) / 1000)) + ' 秒后重试';
+    else if (n.status === 'reconnecting') state = '连接中';
+    text = `<small>${time(r.lostAt)} ${cause} · 重连 ${r.attempts} 次 · ${state}</small>`;
+  }
+  if (last) {
+    const peak = Math.max(...last.gpuUtil);
+    text += `<small>已过期 · ${time(last.sampledAt)} · CPU ${last.cpu}% · 内存 ${last.ram}% · 最高 GPU 利用率 ${peak}%</small>`;
+  }
+  return text;
+}
 function measurement(n) {
   if (!n.online || !n.probe) return '';
   const p = n.probe;
@@ -39,13 +59,14 @@ export function servers(s) {
  ${
    s.nodes
      .map((n) => {
-       const running = ['online', 'connecting', 'stale'].includes(n.status);
+       const retrying = ['retry_wait', 'reconnecting'].includes(n.status);
+       const running = retrying || ['online', 'connecting', 'stale'].includes(n.status);
        return `<div class="hostRow">
  <span class="device ${n.online ? 'up' : ''}">${icon('server')}</span>
  <div class="identity"><strong>${esc(n.id)}</strong><small>${esc(n.owner)}@${esc(n.host)} · ${n.port}</small></div>
  <div class="state"><i class="dot ${n.online ? '' : 'off'}"></i>${n.online ? esc(n.model) : reason(n)}
- ${n.online ? `<small>${n.source === 'nvml' ? 'NVML · 3 秒' : 'nvidia-smi · 12 秒'} · 采样于 ${time(n.sampledAt)}</small>` : ''}${measurement(n)}</div>
- <div class="row">${running ? action('disconnect', '断开', n.id) : action('connect', '连接', n.id, 'primary')}
+ ${n.online ? `<small>${n.source === 'nvml' ? 'NVML · 3 秒' : 'nvidia-smi · 12 秒'} · 采样于 ${time(n.sampledAt)}</small>` : ''}${connectionHistory(n, s.at)}${measurement(n)}</div>
+ <div class="row">${running ? action('disconnect', retrying ? '停止重连' : '断开', n.id) : action('connect', '连接', n.id, 'primary')}
  ${n.online ? `<a class="btn" href="#node/${encodeURIComponent(n.id)}">详情</a>` : action('remove', '移除', n.id)}</div></div>`;
      })
      .join('') || '<p class="empty">导入本机 SSH 配置，或手动添加 Linux 服务器。</p>'
@@ -109,7 +130,7 @@ export async function manage(button, s, done) {
       field('SSH 用户名', 'user', n.owner) +
       `<label>认证方式<select name="method"><option value="password">账号密码</option><option value="key">本机 OpenSSH 密钥 / 代理</option></select></label>
   <label>密码<input name="password" type="password" autocomplete="off" required maxlength="4096"></label>
-  <small>只连接已核验主机密钥的服务器。密码不写入文件，断线后需重新登录。</small>`;
+  <small>首次采样成功后断网会自动重连。密码仅保留在本机服务内存中，断开或退出服务后需重新输入。</small>`;
   } else if (cmd === 'add') {
     body =
       field('显示名称（英文、数字、点或短横线）', 'id') +
@@ -124,7 +145,7 @@ export async function manage(button, s, done) {
       host +
       (cmd === 'remove'
         ? '只移除本机记录并断开连接，不修改 SSH 配置和远程主机。'
-        : '停止采集并关闭本次 SSH 会话。');
+        : '停止采集和自动重连，并释放本次会话的密码。');
   }
   dialog.innerHTML = `<form autocomplete="off" method="dialog">
   <h2>${titles[cmd]}</h2><div class="fields">${body}</div>

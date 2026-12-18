@@ -87,7 +87,7 @@ func Serve(in io.Reader, out io.Writer, read func() (service.Overview, error)) e
 			default:
 				v = "2025-11-25"
 			}
-			result = object{"protocolVersion": v, "capabilities": object{"tools": object{}}, "serverInfo": object{"name": "ComputeHub", "version": "0.3.0"}}
+			result = object{"protocolVersion": v, "capabilities": object{"tools": object{}}, "serverInfo": object{"name": "ComputeHub", "version": "0.3.1"}}
 			ready = true
 		case q.Method == "ping":
 			result = object{}

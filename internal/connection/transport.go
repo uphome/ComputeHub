@@ -55,9 +55,15 @@ func passwordSSH(ctx context.Context, p Profile, password, command string, verif
 	}
 	context.AfterFunc(ctx, func() { raw.Close() })
 	raw.SetDeadline(time.Now().Add(12 * time.Second))
-	cfg := &ssh.ClientConfig{User: p.User, HostKeyCallback: verify, Auth: []ssh.AuthMethod{ssh.Password(password)},
+	submitted := false
+	auth := ssh.PasswordCallback(func() (string, error) {
+		submitted = true
+		return password, nil
+	})
+	cfg := &ssh.ClientConfig{User: p.User, HostKeyCallback: verify, Auth: []ssh.AuthMethod{auth},
 		HostKeyAlgorithms: []string{ssh.KeyAlgoED25519, ssh.KeyAlgoECDSA256, ssh.KeyAlgoECDSA384, ssh.KeyAlgoECDSA521, ssh.KeyAlgoRSASHA512, ssh.KeyAlgoRSASHA256}}
 	conn, ch, req, err := ssh.NewClientConn(raw, addr, cfg)
+	password = ""
 	if err != nil {
 		raw.Close()
 		var keyErr *knownhosts.KeyError
@@ -65,7 +71,9 @@ func passwordSSH(ctx context.Context, p Profile, password, command string, verif
 		if errors.As(err, &keyErr) || errors.As(err, &revoked) {
 			return Pipes{}, HostKey
 		}
-		if strings.Contains(err.Error(), "unable to authenticate") {
+		// An ambiguous disconnect after password submission may be a refusal.
+		// Stop here rather than risking repeated failed logins.
+		if submitted || authFailure(strings.ToLower(err.Error())) {
 			return Pipes{}, Auth
 		}
 		return Pipes{}, Network
@@ -74,23 +82,43 @@ func passwordSSH(ctx context.Context, p Profile, password, command string, verif
 	session, err := cli.NewSession()
 	if err != nil {
 		cli.Close()
-		return Pipes{}, Probe
+		return Pipes{}, sessionError(err)
 	}
 	in, _ := session.StdinPipe()
 	out, _ := session.StdoutPipe()
 	if err = session.Start(command); err != nil {
 		cli.Close()
-		return Pipes{}, Probe
+		return Pipes{}, sessionError(err)
 	}
 	raw.SetDeadline(time.Time{})
-	return Pipes{in, out, func() string { session.Wait(); cli.Close(); return Probe }}, ""
+	return Pipes{in, out, func() string { err := session.Wait(); cli.Close(); return sessionError(err) }}, ""
+}
+
+func authFailure(msg string) bool {
+	for _, s := range []string{"unable to authenticate", "permission denied", "too many authentication failures", "authentication failed", "no supported authentication methods", "account locked"} {
+		if strings.Contains(msg, s) {
+			return true
+		}
+	}
+	return false
+}
+
+func sessionError(err error) string {
+	var missing *ssh.ExitMissingError
+	var netErr net.Error
+	// The probe exits normally when no heartbeat arrives. Script failures
+	// return a non-zero exit status and require intervention.
+	if err == nil || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.As(err, &missing) || errors.As(err, &netErr) {
+		return Network
+	}
+	return Probe
 }
 
 // Batch mode uses the system client for existing identities/agents. Disable all
 // forwarding, interactive prompts and multiplexed sessions for this connection.
 func openSSH(ctx context.Context, p Profile, command string) (Pipes, string) {
 	dest := p.Host
-	args := []string{"-T", "-oBatchMode=yes", "-oStrictHostKeyChecking=yes", "-oUpdateHostKeys=no", "-oClearAllForwardings=yes", "-oForwardAgent=no", "-oForwardX11=no", "-oPermitLocalCommand=no", "-oRemoteCommand=none", "-oControlPath=none", "-oConnectTimeout=7", "-oServerAliveInterval=8", "-oServerAliveCountMax=2", "-oProxyCommand=none", "-p", strconv.Itoa(p.Port), "-l", p.User, "-oHostName=" + p.Host}
+	args := []string{"-T", "-oBatchMode=yes", "-oStrictHostKeyChecking=yes", "-oUpdateHostKeys=no", "-oClearAllForwardings=yes", "-oForwardAgent=no", "-oForwardX11=no", "-oPermitLocalCommand=no", "-oRemoteCommand=none", "-oControlPath=none", "-oConnectTimeout=7", "-oServerAliveInterval=8", "-oServerAliveCountMax=4", "-oProxyCommand=none", "-p", strconv.Itoa(p.Port), "-l", p.User, "-oHostName=" + p.Host}
 	if p.Imported {
 		dest = p.ID
 	} else {
@@ -109,14 +137,14 @@ func openSSH(ctx context.Context, p Profile, command string) (Pipes, string) {
 	return Pipes{in, out, func() string {
 		err := cmd.Wait()
 		msg := strings.ToLower(stderr.String())
-		if strings.Contains(msg, "permission denied") {
+		if authFailure(msg) {
 			return Auth
 		}
 		if strings.Contains(msg, "host key") || strings.Contains(msg, "identification has changed") {
 			return HostKey
 		}
 		var exit *exec.ExitError
-		if errors.As(err, &exit) && exit.ExitCode() == 255 {
+		if err == nil || (errors.As(err, &exit) && exit.ExitCode() == 255) {
 			return Network
 		}
 		return Probe

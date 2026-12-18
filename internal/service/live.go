@@ -118,37 +118,7 @@ func (l *Live) Connect(id, user, password string) string {
 	w := &worker{cancel: cancel, idle: map[int]int64{}}
 	l.running[id] = w
 	l.nodes[id] = model.Node{ID: id, Status: "connecting", Owner: p.User}
-	go func() {
-		defer cancel()
-		reason := l.stream(ctx, p, password, func(n model.Node) {
-			l.mu.Lock()
-			defer l.mu.Unlock()
-			if l.running[id] != w {
-				return
-			}
-			if old := l.nodes[id]; old.SampledAt != 0 && n.SampledAt-old.SampledAt > expiry(old.Source) {
-				clear(w.idle)
-			}
-			for i, g := range n.GPUs {
-				if isFree(g) {
-					if w.idle[g.Index] == 0 {
-						w.idle[g.Index] = n.SampledAt
-					}
-					n.GPUs[i].Seconds = int((n.SampledAt - w.idle[g.Index]) / 1000)
-				} else {
-					delete(w.idle, g.Index)
-				}
-			}
-			l.nodes[id] = n
-		})
-		l.mu.Lock()
-		defer l.mu.Unlock()
-		if l.running[id] != w {
-			return
-		}
-		delete(l.running, id)
-		l.nodes[id] = model.Node{ID: id, Status: reason, Owner: p.User}
-	}()
+	go l.monitor(ctx, w, p, []byte(password))
 	return ""
 }
 func expiry(source string) int64 {
@@ -169,8 +139,8 @@ func (l *Live) Sample(t time.Time) model.Snapshot {
 		n.Host = p.Host
 		n.Port = p.Port
 		if n.Online && s.At-n.SampledAt > expiry(n.Source) {
-			n.Online = false
-			n.Status = "stale"
+			n = offline(n, "stale")
+			n.Host, n.Port = p.Host, p.Port
 		}
 		n.GPUs = append([]model.GPU{}, n.GPUs...)
 		s.Nodes = append(s.Nodes, n)

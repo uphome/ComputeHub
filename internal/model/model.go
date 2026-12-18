@@ -26,21 +26,40 @@ type ProbeStats struct {
 	BytesPerSec int     `json:"bytesPerSec"`
 	Done        bool    `json:"done"`
 }
+
+// Reconnect describes the latest interruption in this monitoring session.
+type Reconnect struct {
+	LostAt      int64  `json:"lostAt"`
+	Reason      string `json:"reason"`
+	Attempts    int    `json:"attempts"`
+	NextAt      int64  `json:"nextAt,omitempty"`
+	RecoveredAt int64  `json:"recoveredAt,omitempty"`
+}
+
+// LastSample is explicitly historical. It has no card states or process data.
+type LastSample struct {
+	SampledAt int64 `json:"sampledAt"`
+	CPU       int   `json:"cpu"`
+	RAM       int   `json:"ram"`
+	GPUUtil   []int `json:"gpuUtil"`
+}
 type Node struct {
-	Probe     *ProbeStats `json:"probe,omitempty"`
-	Owner     string      `json:"owner,omitempty"`
-	Host      string      `json:"host,omitempty"`
-	Port      int         `json:"port,omitempty"`
-	Source    string      `json:"source,omitempty"`
-	Status    string      `json:"status,omitempty"`
-	SampledAt int64       `json:"sampledAt,omitempty"`
-	ID        string      `json:"id"`
-	Model     string      `json:"model"`
-	Count     int         `json:"count"`
-	Online    bool        `json:"online"`
-	CPU       int         `json:"cpu"`
-	RAM       int         `json:"ram"`
-	GPUs      []GPU       `json:"gpus"`
+	Reconnect  *Reconnect  `json:"reconnect,omitempty"`
+	LastSample *LastSample `json:"lastSample,omitempty"`
+	Probe      *ProbeStats `json:"probe,omitempty"`
+	Owner      string      `json:"owner,omitempty"`
+	Host       string      `json:"host,omitempty"`
+	Port       int         `json:"port,omitempty"`
+	Source     string      `json:"source,omitempty"`
+	Status     string      `json:"status,omitempty"`
+	SampledAt  int64       `json:"sampledAt,omitempty"`
+	ID         string      `json:"id"`
+	Model      string      `json:"model"`
+	Count      int         `json:"count"`
+	Online     bool        `json:"online"`
+	CPU        int         `json:"cpu"`
+	RAM        int         `json:"ram"`
+	GPUs       []GPU       `json:"gpus"`
 }
 type Summary struct {
 	Online int     `json:"online"`

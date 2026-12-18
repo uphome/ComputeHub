@@ -30,10 +30,12 @@ SSE 每条消息是完整快照。以 at 去重。断开后通过 EventSource �
 | discover | 无 | 返回 options 供选择，调用本地 ssh -G，不登录 |
 | import | 可重复的 selected | 按主机别名从本机重查并保存 |
 | add | id、host、port、user | 增加手填直连项 |
-| connect | id、user、method，密码模式另含 password | password 或 key，异步发起一次会话 |
-| disconnect / remove | id | 断开，或断开并移除配置 |
+| connect | id、user、method，密码模式另含 password | password 或 key，异步启动监控，首次采样成功后允许自动重连 |
+| disconnect / remove | id | 取消连接及待执行的重试，remove 同时移除配置 |
 
 成功返回 200 且 error 为空，连接结果通过节点 status 异步更新。参数、重复、忙碌等返回 400 及错误码。访问受限返回 403。没有远程命令参数。
+
+重连期间再次 connect 返回 busy。节点状态 retry_wait 和 reconnecting 都表示离线。disconnect 可随时停止重试。只读请求不会触发登录。
 
 新增字段尽量保持向后兼容。更改字段名、类型或单位需要同步迁移说明、测试和前端。
 

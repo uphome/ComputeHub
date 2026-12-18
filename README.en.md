@@ -69,6 +69,8 @@ The local machine needs OpenSSH for config import and key authentication. Remote
 
 Only direct connections are supported. Jump hosts, keyboard-interactive challenges and MFA are not supported. Closing the tab leaves collection running. Select **断开** to disconnect one host or stop the local service to close all connections. Reconnect after restarting the service.
 
+After the first valid sample, network failures and timeouts trigger retries after 5, 10, 30 and 60 seconds, then once per minute. Use **停止重连** to cancel. Authentication and host key failures stop retries. Stale readings are excluded from available capacity.
+
 ## Use with Codex
 
 In the live dashboard, open **设置 → AI 集成**, select Codex, then choose **生成配置** and **复制配置**. The snippet includes the actual executable path and port. JSON snippets for Cursor and Claude Code are also available.
@@ -102,7 +104,7 @@ The only MCP tool is `cluster_overview`. It takes no arguments and returns host 
 
 - **Sampling.** The probe waits three seconds after each NVML sample, or twelve seconds when using the `nvidia-smi` fallback. The dashboard refreshes the local snapshot each second. Trend calculations in MCP count each remote sample once.
 - **Overhead.** The server view measures single-core CPU usage, peak probe RSS, mean collection time and application bytes per second for about five minutes after each connection. The last reading remains visible as GPU sampling continues.
-- **Storage.** Host profiles live under `ComputeHub/servers.json` in the user configuration directory, at `%APPDATA%\ComputeHub\servers.json` on Windows. ComputeHub does not save SSH passwords. Snapshot history stays in memory.
+- **Storage.** Host profiles live under `ComputeHub/servers.json` in the user configuration directory, at `%APPDATA%\ComputeHub\servers.json` on Windows. ComputeHub keeps SSH passwords only in process memory for the current monitoring session, including retries. Snapshot history stays in memory.
 - **Access.** Run only on a trusted personal machine. The service binds to `127.0.0.1` and local processes can read monitoring data. Do not expose the port publicly. MCP omits account and process names, but the AI client receives host aliases. Choose aliases that do not reveal private addresses.
 
 ## Development
