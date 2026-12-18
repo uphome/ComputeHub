@@ -14,6 +14,23 @@ ComputeHub 为每台已连接的服务器保持一条 SSH 长连接。网页和�
 
 ## 快速体验
 
+在**打开看板的电脑**上下载对应的 [Release](https://github.com/uphome/ComputeHub/releases/latest)。无需在 GPU 服务器上放置这些文件。
+
+| 系统 | Intel / AMD 64 位 | ARM64 |
+| --- | --- | --- |
+| Windows | [Windows x64](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-windows-amd64.exe) | [Windows ARM64](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-windows-arm64.exe) |
+| Linux | [Linux x64](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-linux-amd64) | [Linux ARM64](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-linux-arm64) |
+| macOS | [Intel Mac](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-darwin-amd64) | [Apple 芯片](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-darwin-arm64) |
+
+- **Windows**　把下载的文件放在固定目录，双击运行。保留终端窗口，按 `Ctrl+C` 可停止服务。
+- **Linux / macOS**　在下载目录执行 `chmod +x ComputeHub-linux-amd64`，然后执行 `./ComputeHub-linux-amd64`。两条命令中的文件名都要换成你实际下载的版本。
+
+程序会打开 [本机看板](http://127.0.0.1:8730/)。首次使用请[连接服务器](#连接服务器)。重复启动同端口、同模式的程序会打开已有实例。使用 `--no-open` 可关闭自动打开浏览器。Release 附有 [SHA-256 校验清单](https://github.com/uphome/ComputeHub/releases/latest/download/checksums.txt)，当前发布文件未做平台代码签名。
+
+**只想看效果？** 在终端给程序加上 `--mock --port 8731` 参数。例如在 Windows 下载目录运行 `.\ComputeHub-windows-amd64.exe --mock --port 8731`。
+
+## 从源码构建
+
 ```sh
 git clone https://github.com/uphome/ComputeHub.git
 cd ComputeHub
@@ -45,7 +62,7 @@ go build -trimpath -o ./bin/computehub ./cmd/computehub
 
 **本机**需要系统 OpenSSH 才能导入配置或用密钥登录。**远端**需要 Linux、可读的 `/proc`、Python 3.6+ 标准库、NVIDIA 驱动以及 NVML 或 `nvidia-smi`。无需安装 Python 包、申请 sudo 权限或部署常驻服务。
 
-1. 启动 `.\bin\ComputeHub.exe`（Linux / macOS 用 `./bin/computehub`），打开 [服务器页](http://127.0.0.1:8730/#servers)。使用链接中的 `127.0.0.1`。
+1. 启动下载的程序或源码构建产物，打开 [服务器页](http://127.0.0.1:8730/#servers)。使用链接中的 `127.0.0.1`。
 2. 点击 **导入 SSH 配置**，从 `~/.ssh/config` 勾选直连节点，或者点 **添加服务器** 手填地址、端口和用户名。首次管理时，在 Windows 系统弹窗或启动程序的终端核对网页上的六位编号。
 3. 首次连接某台主机时，先在终端用 SSH 连接并向管理员核对主机指纹。确认后点击看板里的 **连接**，选择本机密钥、SSH 代理或账号密码。
 4. 在 **集群总览** 查看所有节点，点开服务器检查显存和进程。**我的任务** 按各节点的登录账号筛选。
@@ -53,6 +70,8 @@ go build -trimpath -o ./bin/computehub ./cmd/computehub
 目前支持直连及 SSH password 认证。跳板机、交互式挑战和二次验证暂不支持。关闭网页只停止显示，采集仍在继续。点 **断开** 可结束单台采集，退出本机服务会结束全部会话。服务重启后需要重新连接。
 
 ## 接入 Codex
+
+在真实看板的 **设置 → AI 集成** 选择 Codex，点 **生成配置** 和 **复制配置**。路径与端口会自动填入。设置页也可生成 Cursor 和 Claude Code 的 JSON 配置。
 
 保持真实看板运行。在用户级 `~/.codex/config.toml` 中添加以下配置，把 `command` 换成构建产物的**绝对路径**。如果已有同名配置，更新原条目即可。
 

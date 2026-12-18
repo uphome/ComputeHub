@@ -40,3 +40,7 @@ SSE 每条消息是完整快照。以 at 去重。断开后通过 EventSource �
 ## MCP 只读入口
 
 GET /read/overview 仅限真实模式、指定本机 Host、无 Origin 和 Sec-Fetch-Site、X-ComputeHub 值为 read。无 Cookie，无参数，不提供管理功能。成功返回 [精简视图](mcp.md)，缓存过期返回 503，不合规的访问返回 403。
+## 本机启动与配置
+
+- HEAD / 通过 X-ComputeHub-Dashboard 返回 live 或 mock，供重复启动时识别同模式实例。只检查请求的本机端口，不跟随重定向。
+- GET /api/mcp-config 仅在真实模式和有效网页会话下返回 command 字段，内容为正在运行的可执行文件绝对路径。设置页按需读取并在浏览器内生成配置。此字段可能包含本机用户名，MCP 只读响应不含该字段。

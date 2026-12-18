@@ -1,5 +1,6 @@
 /.tools/
 /bin/
+/dist/
 /data/
 /config.json
 *.exe

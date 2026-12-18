@@ -22,6 +22,7 @@ import (
 
 func main() {
 	port := flag.Int("port", 8730, "loopback port")
+	noOpen := flag.Bool("no-open", false, "do not open the dashboard in a browser")
 	stdio := flag.Bool("mcp", false, "read-only stdio cache client")
 	mock := flag.Bool("mock", false, "isolated demo, no SSH")
 	importSSH := flag.Bool("import-ssh", false, "import local direct SSH profiles once")
@@ -37,9 +38,14 @@ func main() {
 		}
 		return
 	}
-	listener, err := net.Listen("tcp", addr)
+	listener, err := net.Listen("tcp4", addr)
 	if err != nil {
-		log.Fatal(err)
+		if !*importSSH && !*keys && running(addr, *mock) {
+			log.Printf("ComputeHub is already running at http://%s/", addr)
+			launch(addr, *noOpen)
+			return
+		}
+		log.Fatalf("Cannot listen on %s. Choose another --port. %v", addr, err)
 	}
 	defer listener.Close()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -101,6 +107,7 @@ func main() {
 	srv := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
 	go func() { <-ctx.Done(); srv.Close() }()
 	log.Printf("ComputeHub | mock=%t | http://%s", *mock, addr)
+	go launch(addr, *noOpen)
 	if err := srv.Serve(listener); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}

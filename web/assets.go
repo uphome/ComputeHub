@@ -3,5 +3,5 @@ package web
 
 import "embed"
 
-//go:embed index.html css js icons.svg
+//go:embed index.html css js icons.svg licenses.txt
 var Assets embed.FS

@@ -53,6 +53,14 @@ func New(h *store.History) http.Handler {
 		}
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" && r.Method == "HEAD" {
+			current, _ := h.Watch()
+			mode := "live"
+			if current.Mock {
+				mode = "mock"
+			}
+			w.Header().Set("X-ComputeHub-Dashboard", mode)
+		}
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")

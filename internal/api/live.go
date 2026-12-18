@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"mime"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -62,6 +63,20 @@ func liveHandler(h *store.History, live *service.Live, addr string, confirm func
 				http.Error(w, "Reload dashboard", 403)
 				return
 			}
+		}
+		if r.URL.Path == "/api/mcp-config" {
+			if r.Method != "GET" {
+				http.Error(w, "GET only", 405)
+				return
+			}
+			path, err := os.Executable()
+			if err != nil {
+				http.Error(w, "Cannot resolve executable", 500)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]string{"command": path})
+			return
 		}
 		if r.URL.Path != "/manage/servers" && r.URL.Path != "/manage/unlock" {
 			view.ServeHTTP(w, r)

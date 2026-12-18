@@ -2,6 +2,9 @@
 
 ## 0.3.0 · 只读 MCP 与限时测量
 
+- 启动时自动打开浏览器，重复启动时复用相同端口和模式的看板。提供 --no-open。
+- 设置页可按本机路径和端口生成 Codex、Cursor、Claude Code 的只读 MCP 配置。
+- 提供 Windows、Linux、macOS 的 amd64 和 arm64 单文件下载及 SHA-256 清单。
 - 使用独立的 /manage/ 管理授权，首次需在本机确认。移除旧的 POST /api/servers。
 - --mcp 提供只读 cluster_overview，查询已有缓存、趋势和采样新鲜度。
 - 服务器页展示每次连接前约五分钟的探针统计，无新增 SSH 会话。

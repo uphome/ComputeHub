@@ -14,6 +14,21 @@ ComputeHub maintains one SSH connection per connected server. The dashboard and 
 
 ## Quick start
 
+Download the binary for **the computer running the dashboard** from the [latest release](https://github.com/uphome/ComputeHub/releases/latest). GPU servers do not need this binary.
+
+| Platform | Intel / AMD 64-bit | ARM64 |
+| --- | --- | --- |
+| Windows | [Windows x64](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-windows-amd64.exe) | [Windows ARM64](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-windows-arm64.exe) |
+| Linux | [Linux x64](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-linux-amd64) | [Linux ARM64](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-linux-arm64) |
+| macOS | [Intel Mac](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-darwin-amd64) | [Apple silicon](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-darwin-arm64) |
+
+- **Windows** · Save the file in a permanent location and double-click it. Leave the console open. Press `Ctrl+C` to stop.
+- **Linux / macOS** · Run `chmod +x ComputeHub-linux-amd64` followed by `./ComputeHub-linux-amd64`, substituting the downloaded filename in both commands.
+
+The [dashboard](http://127.0.0.1:8730/) opens automatically. [Connect a server](#connect-a-server) or run with `--mock --port 8731` to explore the demo. Starting again on the same port in the same mode reopens the existing dashboard. Use `--no-open` to suppress browser launch. [SHA-256 checksums](https://github.com/uphome/ComputeHub/releases/latest/download/checksums.txt) are provided. These builds are unsigned.
+
+## Build from source
+
 ```sh
 git clone https://github.com/uphome/ComputeHub.git
 cd ComputeHub
@@ -45,7 +60,7 @@ Mock mode skips SSH configuration and makes no remote connections. Press `Ctrl+C
 
 The local machine needs OpenSSH for config import and key authentication. Remote hosts need Linux, readable `/proc`, the Python 3.6+ standard library, NVIDIA drivers and either NVML or `nvidia-smi`. No pip packages, sudo access or persistent remote services are required.
 
-1. Run `.\bin\ComputeHub.exe` on Windows or `./bin/computehub` on Linux or macOS. Open [Servers](http://127.0.0.1:8730/#servers) using the exact loopback address in the link.
+1. Start the downloaded binary or your local build. Open [Servers](http://127.0.0.1:8730/#servers) using the exact loopback address in the link.
 2. Select **导入 SSH 配置** to import direct hosts from `~/.ssh/config` or **添加服务器** to enter a host, port and username. The first management action requires matching a six-digit code with a Windows dialog or the foreground terminal.
 3. For a new host, connect with SSH in a terminal and verify the host key fingerprint with the administrator. Click **连接** to use OpenSSH keys or an agent, or enter your SSH username and password.
 4. Select **集群总览** for the cluster view. Open a node for per-GPU details or select **我的任务** to see processes matching the account used on each server.
@@ -53,6 +68,8 @@ The local machine needs OpenSSH for config import and key authentication. Remote
 Only direct connections are supported. Jump hosts, keyboard-interactive challenges and MFA are not supported. Closing the tab leaves collection running. Select **断开** to disconnect one host or stop the local service to close all connections. Reconnect after restarting the service.
 
 ## Use with Codex
+
+In the live dashboard, open **设置 → AI 集成**, select Codex, then choose **生成配置** and **复制配置**. The snippet includes the actual executable path and port. JSON snippets for Cursor and Claude Code are also available.
 
 Keep the live dashboard running. Add the following section to your user-level `~/.codex/config.toml`, replacing `command` with the **absolute path** to your binary. Update the existing entry if you already use that name.
 

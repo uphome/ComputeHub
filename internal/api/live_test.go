@@ -66,6 +66,35 @@ func TestSplit(t *testing.T) {
 		}
 	}
 }
+func TestMCPConfig(t *testing.T) {
+	handler := liveHandler(store.New(1), nil, local, func(string) bool { t.Fatal("unexpected management"); return false })
+	page := httptest.NewRecorder()
+	handler.ServeHTTP(page, httptest.NewRequest("GET", "http://"+local+"/", nil))
+	for _, tc := range []struct {
+		method string
+		cookie bool
+		status int
+	}{
+		{"GET", false, 403}, {"POST", true, 405}, {"GET", true, 200},
+	} {
+		req := httptest.NewRequest(tc.method, "http://"+local+"/api/mcp-config", nil)
+		if tc.cookie {
+			req.AddCookie(page.Result().Cookies()[0])
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != tc.status {
+			t.Fatal(tc, w.Code)
+		}
+		if tc.status == 200 {
+			var cfg map[string]string
+			exe, err := os.Executable()
+			if err != nil || json.Unmarshal(w.Body.Bytes(), &cfg) != nil || len(cfg) != 1 || cfg["command"] != exe {
+				t.Fatal("unexpected config")
+			}
+		}
+	}
+}
 func TestManagement(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "servers.json")
 	live, err := service.NewLive(path)

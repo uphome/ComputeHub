@@ -1,3 +1,4 @@
+import { guide, generateOrCopy, selectClient } from './mcp.js';
 import { icon, time } from './charts.js';
 import { servers, manage } from './servers.js';
 import { overview } from './overview.js';
@@ -53,7 +54,8 @@ function settings(s) {
  <div class="between">数据源<span>${s.mock ? 'Mock · 不连接真实服务器' : '本机 SSH · 只读'}</span></div>
  <div class="between">采集频率<span>${s.mock ? '每秒 1 次' : 'NVML 3 秒 / nvidia-smi 12 秒'}</span></div>
  <div class="between">历史缓存<span>最近 5 分钟 · 仅内存</span></div>
- <div class="between">只读接口<a class="link" href="/api/cluster" target="_blank" rel="noopener">查看当前 JSON 快照 ${icon('arrow')}</a></div></section>`;
+ <div class="between">只读接口<a class="link" href="/api/cluster" target="_blank" rel="noopener">查看当前 JSON 快照 ${icon('arrow')}</a></div>
+ <div class="between">开源许可<a class="link" href="/licenses.txt" target="_blank" rel="noopener">MIT · Go ${icon('arrow')}</a></div></section>${guide(s.mock)}`;
 }
 function status() {
   $('status').textContent = paused ? '显示已暂停' : connected ? '服务已连接' : '正在重连';
@@ -168,6 +170,7 @@ $('refresh').onclick = async () => {
   setTimeout(() => $('refresh').classList.remove('spin'), 550);
 };
 content.addEventListener('click', (e) => {
+  if (e.target.closest('[data-mcp]')) return generateOrCopy(render);
   const button = e.target.closest('[data-cmd]');
   if (button) {
     manage(button, history.at(-1), () => {
@@ -188,6 +191,7 @@ content.addEventListener('click', (e) => {
   }
 });
 content.addEventListener('change', (e) => {
+  if (e.target.id === 'mcpClient') return selectClient(e.target.value, render);
   if (e.target.id === 'interval') {
     cadence = Number(e.target.value);
     localStorage.setItem('view-seconds', String(cadence));

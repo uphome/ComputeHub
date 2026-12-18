@@ -40,3 +40,7 @@ internal/connection 负责发现、本机配置与 SSH 传输。internal/service
 3. 在 UI 或新接口增加展示。修改 web 资源后重新编译。验收旧客户端行为和离线视图。
 
 Source.Sample 始终从本地读取。internal/mcp 通过固定 GET 获取 service.OverviewFrom 生成的精简视图，stdio 模式在构建 Live 之前返回。网页管理使用单独的 /manage/ 路径和桌面确认。见 [ADR 0003](decisions/0003-read-only-mcp.md)。
+
+## 本机启动
+
+普通模式先绑定回环端口，绑定失败时对同一地址发送 HEAD 请求。仅当已有看板返回匹配模式且未要求批量导入或尝试密钥时，复用已有实例并退出第二个进程。独立端口用于并行演示。浏览器启动失败不影响服务运行。stdio 模式不触发端口绑定、重复启动检测或浏览器操作。
