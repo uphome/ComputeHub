@@ -1,10 +1,12 @@
 # ComputeHub
 
-**See GPU availability across Linux servers in one local dashboard. Ask Codex for the same data from any project.**
+**One dashboard for your GPUs. One tool for your AI.**
+
+ComputeHub monitors NVIDIA GPUs across Linux servers over SSH. Check utilization and available memory in a local dashboard, or ask Codex to find a GPU from any project using one read-only MCP tool.
 
 > Find two idle GPUs on the same server with at least 48 GiB free on each. Prefer low utilization over the past five minutes. Give me the host and GPU indices.
 
-ComputeHub maintains one SSH connection per connected server. The dashboard and every MCP client share a five-minute in-memory history. Opening another project or asking another agent to check capacity adds no SSH sessions.
+The dashboard and all MCP clients share five minutes of samples in memory. Each server needs just one SSH connection, even when several projects query it at once.
 
 [Quick start](#quick-start) · [Connect a server](#connect-a-server) · [Use with Codex](#use-with-codex) · [Privacy](#collection-and-privacy) · [MIT License](LICENSE) · [简体中文](README.md)
 

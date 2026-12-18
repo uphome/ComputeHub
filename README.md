@@ -1,10 +1,13 @@
 # ComputeHub
 
-**从一个本地看板查看多台 Linux 服务器的 GPU，也能让 Codex 在任意项目里一次查完。**
+**One dashboard for your GPUs. One tool for your AI.**<br>
+一个看板掌握所有 GPU，一个工具让 AI 感知算力。
+
+ComputeHub 通过 SSH 把多台 Linux 服务器的 NVIDIA GPU 使用情况汇总到本地看板。你可以直接查看每张卡的负载和剩余显存，也可以在任意项目里通过只读 MCP 工具让 Codex 帮你选卡。
 
 > 找一台有两张空闲 GPU 的服务器，每张至少剩 48 GiB 显存。优先选过去 5 分钟负载低的，给我机器名和卡号。
 
-ComputeHub 为每台已连接的服务器保持一条 SSH 长连接。网页和所有 MCP 客户端共用最近 5 分钟的内存缓存。即使多个项目同时选卡，服务器也只需采集一次。
+每台服务器只需一条 SSH 长连接。看板和所有 MCP 客户端共享最近 5 分钟的采样数据，多个项目同时查询也不会增加 SSH 连接。
 
 [快速体验](#快速体验) · [连接服务器](#连接服务器) · [接入 Codex](#接入-codex) · [安全边界](docs/security.md) · [MIT 许可证](LICENSE) · [English](README.en.md)
 
