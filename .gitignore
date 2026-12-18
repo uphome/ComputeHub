@@ -1,0 +1,23 @@
+/.tools/
+/bin/
+/data/
+/config.json
+*.exe
+*.log
+.DS_Store
+Thumbs.db
+
+# Local SSH settings and private credentials
+.ssh/
+servers.json
+known_hosts
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.ppk
+id_rsa
+id_ed25519
+*.bundle

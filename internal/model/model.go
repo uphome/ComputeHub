@@ -1,0 +1,60 @@
+// Package model contains the read-only wire and collector types.
+package model
+
+type Process struct {
+	User    string `json:"user"`
+	Task    string `json:"task"`
+	Seconds int    `json:"seconds"`
+}
+type GPU struct {
+	Processes []Process `json:"processes,omitempty"`
+	Index     int       `json:"index"`
+	Util      int       `json:"util"`
+	Used      int       `json:"usedMiB"`
+	Total     int       `json:"totalMiB"`
+	User      string    `json:"user,omitempty"`
+	Task      string    `json:"task,omitempty"`
+	Seconds   int       `json:"seconds"`
+	State     string    `json:"state"`
+}
+type ProbeStats struct {
+	Seconds     int     `json:"seconds"`
+	Samples     int     `json:"samples"`
+	CPU         float64 `json:"cpuPct"`
+	Peak        int     `json:"peakKiB"`
+	Mean        float64 `json:"meanMs"`
+	BytesPerSec int     `json:"bytesPerSec"`
+	Done        bool    `json:"done"`
+}
+type Node struct {
+	Probe     *ProbeStats `json:"probe,omitempty"`
+	Owner     string      `json:"owner,omitempty"`
+	Host      string      `json:"host,omitempty"`
+	Port      int         `json:"port,omitempty"`
+	Source    string      `json:"source,omitempty"`
+	Status    string      `json:"status,omitempty"`
+	SampledAt int64       `json:"sampledAt,omitempty"`
+	ID        string      `json:"id"`
+	Model     string      `json:"model"`
+	Count     int         `json:"count"`
+	Online    bool        `json:"online"`
+	CPU       int         `json:"cpu"`
+	RAM       int         `json:"ram"`
+	GPUs      []GPU       `json:"gpus"`
+}
+type Summary struct {
+	Online int     `json:"online"`
+	Cards  int     `json:"cards"`
+	Free   int     `json:"free"`
+	Shared int     `json:"shared"`
+	Util   float64 `json:"util"`
+	Used   int     `json:"usedMiB"`
+	Total  int     `json:"totalMiB"`
+}
+type Snapshot struct {
+	At      int64   `json:"at"`
+	Mock    bool    `json:"mock"`
+	Owner   string  `json:"owner"`
+	Nodes   []Node  `json:"nodes"`
+	Summary Summary `json:"summary"`
+}

@@ -1,0 +1,521 @@
+.metrics,
+.bottom,
+.cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metric {
+  padding: 16px 19px;
+  position: relative;
+}
+.blue {
+  --tone: #356ff8;
+  --soft: #eaf1ff;
+}
+.green {
+  --tone: #059d75;
+  --soft: #dcf8ef;
+}
+.violet {
+  --tone: #7a50e4;
+  --soft: #f1eaff;
+}
+.sky {
+  --tone: #148cda;
+  --soft: #e5f6ff;
+}
+.metric .row {
+  font-size: 13px;
+  font-weight: 500;
+  color: #53647d;
+}
+.metric .row span,
+.choice > span {
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  height: 32px;
+  width: 32px;
+  background: var(--soft);
+  color: var(--tone);
+}
+.metric .row .icon {
+  width: 20px;
+  height: 20px;
+}
+.measure {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  margin-top: 12px;
+  line-height: 1.2;
+}
+.measure strong {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+.measure small {
+  font-size: 15px;
+}
+.metric .spark,
+.miniNodes,
+.metric .chip {
+  position: absolute;
+  right: 18px;
+  bottom: 20px;
+}
+.metric .spark {
+  height: 30px;
+  width: 33%;
+}
+.miniNodes {
+  display: flex;
+  gap: 4px;
+  bottom: 24px;
+}
+.miniNodes i {
+  width: 7px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--blue);
+}
+.miniNodes .off {
+  background: #e2e9f4;
+}
+.free {
+  --t: #067f60;
+  --bg: #d3f6e9;
+  --key: #17bd91;
+}
+.shared {
+  --t: #a16309;
+  --bg: #fff0ce;
+  --key: #ffb02c;
+}
+.busy {
+  --t: #295edf;
+  --bg: #dce8ff;
+  --key: #5082fa;
+}
+.unknown {
+  --t: #8797ac;
+  --bg: #edf1f6;
+  --key: #bec9d8;
+}
+.chip,
+.tile {
+  color: var(--t);
+  background: var(--bg);
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  display: inline-grid;
+  place-items: center;
+}
+.chip {
+  padding: 3px 9px;
+}
+.key {
+  gap: 17px;
+  margin-right: auto;
+  margin-left: 18px;
+}
+.legend {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.legend:before {
+  content: '';
+  height: 9px;
+  width: 9px;
+  background: var(--key);
+  border-radius: 3px;
+}
+.scroll {
+  overflow: auto;
+  border-radius: 0 0 14px 14px;
+}
+.table {
+  min-width: 800px;
+}
+.serverRow {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr minmax(255px, 2.5fr) 1fr 1fr 15px;
+  align-items: center;
+  min-height: 47px;
+  padding: 0 20px;
+  gap: 14px;
+  font-size: 13px;
+}
+.serverRow:not(.labels) {
+  border-top: 1px solid #edf1f6;
+}
+.serverRow:not(.labels):hover,
+.choice:hover,
+.task:hover {
+  background: #f6f9ff;
+  color: #295edf;
+}
+.labels {
+  background: #f7f9fc;
+  color: var(--muted);
+  min-height: 36px;
+  font-size: 12px;
+}
+.labels small {
+  color: #92a0b3;
+  font-size: 11px;
+  margin-left: 6px;
+}
+.serverRow strong {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+}
+.serverRow small {
+  white-space: nowrap;
+}
+.tiles {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+.tile {
+  width: clamp(26px, 2.35vw, 36px);
+  height: 26px;
+  transition: filter 0.18s;
+}
+.tile:hover {
+  filter: saturate(1.65);
+  outline: 1px solid var(--key);
+}
+.serverRow .icon,
+.choice > .icon,
+.task .icon {
+  width: 15px;
+  color: #94a3b8;
+}
+.offline {
+  color: #8795a8;
+}
+.bar {
+  height: 6px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ecf0f6;
+  flex: 1;
+}
+.bar b {
+  height: 100%;
+  display: block;
+  border-radius: 6px;
+  transition: width 0.55s ease;
+}
+.gauge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #52617a;
+  font-size: 12px;
+  margin-right: 10px;
+}
+.bottom {
+  grid-template-columns: minmax(0, 1.6fr) minmax(345px, 1fr);
+}
+.seg {
+  border-radius: 7px;
+  background: #f0f3f9;
+  gap: 3px;
+  padding: 3px;
+}
+.seg button {
+  padding: 4px 11px;
+  font-size: 12px;
+  color: #697992;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.seg button[aria-pressed='true'] {
+  color: var(--blue);
+  background: #fff;
+  box-shadow: 0 1px 4px #2335551c;
+  font-weight: 600;
+}
+.series {
+  display: flex;
+  gap: 20px;
+  font-size: 12px;
+  margin: 0 20px;
+  color: var(--muted);
+}
+.series b {
+  margin-left: 3px;
+  color: var(--ink);
+}
+.series span:before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: 14px;
+  height: 3px;
+  border-radius: 5px;
+  background: var(--blue);
+  margin-right: 6px;
+}
+.series span + span:before {
+  background: #09ac8b;
+}
+.plot {
+  height: 140px;
+  margin: 22px 26px 9px 64px;
+  position: relative;
+  overflow: visible;
+}
+.plot > div {
+  position: absolute;
+  width: 100%;
+  border-top: 1px dashed #e0e7f1;
+}
+.plot small {
+  position: absolute;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+  font-size: 11px;
+}
+.plot svg {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 19px 16px 52px;
+}
+.ticks small {
+  font-size: 11px;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 18px;
+  border-top: 1px solid #eef2f8;
+  font-size: 13px;
+}
+.choice > span {
+  background: #e5f9f2;
+  color: #08a47d;
+}
+.choice small {
+  display: block;
+  margin-top: 2px;
+}
+.choice b {
+  color: #078a69;
+  margin-left: auto;
+}
+.choice:last-child {
+  border-radius: 0 0 14px 14px;
+}
+.cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(272px, 100%), 1fr));
+}
+.card,
+.info {
+  padding: 20px;
+}
+.between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.card strong {
+  font-size: 26px;
+}
+.card h3 {
+  font-size: 16px;
+}
+.card .between + .between {
+  margin-top: 12px;
+}
+.card .spark {
+  height: 62px;
+  width: 100%;
+  margin: 8px 0;
+}
+.card .bar {
+  margin: 8px 0 13px;
+}
+.task {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr 1fr 1.2fr 20px;
+  padding: 19px;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+}
+.info .between {
+  min-height: 58px;
+  border-bottom: 1px solid var(--line);
+}
+.info .between:last-child {
+  border: 0;
+}
+@media (max-width: 1260px) {
+  .metric .spark {
+    width: 27%;
+    right: 12px;
+  }
+  .metric {
+    padding: 14px;
+  }
+  .gauge {
+    margin-right: 10px;
+  }
+  .table {
+    min-width: 820px;
+  }
+  .tile {
+    width: 26px;
+  }
+  .serverRow {
+    gap: 8px;
+  }
+}
+@media (max-width: 960px) {
+  .bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .task {
+    grid-template-columns: 1fr 1fr;
+  }
+  .key {
+    margin-left: 0;
+  }
+}
+@media (max-width: 700px) {
+  .key {
+    order: 3;
+    width: 100%;
+    gap: 13px;
+  }
+  .measure strong {
+    font-size: 24px;
+  }
+  .metric .row {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .metric .row span {
+    height: 23px;
+    width: 23px;
+  }
+  .metric .row .icon {
+    width: 15px;
+    height: 15px;
+  }
+  .metric {
+    padding: 11px;
+  }
+  .measure {
+    margin-top: 7px;
+    gap: 4px;
+  }
+  .measure small {
+    font-size: 12px;
+  }
+  .metric .spark,
+  .miniNodes,
+  .metric .chip {
+    bottom: 12px;
+    right: 10px;
+  }
+  .metric .chip {
+    font-size: 10px;
+    padding: 3px 4px;
+  }
+  .miniNodes {
+    gap: 2px;
+  }
+  .miniNodes i {
+    width: 5px;
+    height: 16px;
+  }
+  .metric .spark {
+    height: 20px;
+  }
+  .serverRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 14px;
+    min-height: 72px;
+    padding: 10px 14px;
+  }
+  .labels {
+    display: none;
+  }
+  .table {
+    min-width: 0;
+  }
+  .tiles {
+    order: 5;
+    width: 100%;
+    padding: 0;
+  }
+  .serverRow .icon {
+    margin-left: auto;
+  }
+  .serverRow .gauge {
+    display: none;
+  }
+  .choice {
+    padding: 10px 12px;
+    gap: 7px;
+  }
+  .ticks small {
+    font-size: 9px;
+  }
+  .series {
+    font-size: 11px;
+    gap: 10px;
+  }
+  .tile {
+    width: 25px;
+  }
+  .plot {
+    margin-left: 48px;
+  }
+  .ticks {
+    margin-left: 35px;
+  }
+  .card {
+    padding: 14px;
+  }
+}
+
+.card.mine {
+  border-color: #a8befb;
+}
+.card.mine .between:last-child small:first-child {
+  color: #2f64df;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spark path,
+  .plot path {
+    transition: d 0.9s linear;
+  }
+}

@@ -1,0 +1,42 @@
+# 架构与扩展路径
+
+单进程拥有采集时钟和缓存。后端采用 Go 标准库和 x/crypto/ssh，浏览器运行原生 ES 模块。每个浏览器标签页共享一条 EventSource 连接供不同视图使用。
+
+```text
+cmd/computehub 组装
+    service.Live 或 collector.Mock → service.Prepare → store.History.Add
+                                                   ├─ Watch → GET /api/cluster
+                                                   ├─ Watch → GET /api/events → 网页
+                                                   └─ Recent → GET /api/history
+web.Assets → HTTP 静态资源
+```
+
+| 目录 | 职责 | 修改示例 |
+|---|---|---|
+| cmd/computehub | 依赖组装、启动和采样节拍 | 改端口、选择采集源 |
+| internal/model | 共享结构与 JSON 名称 | 添加温度字段，明确缺值 |
+| internal/collector | 数据源和演示场景 | 加一台模拟节点 |
+| internal/service | 状态、有效性和集群汇总 | 更改可共享规则 |
+| internal/store | 内存环形缓存和订阅通知 | 调整查询窗口 |
+| internal/api | 输入校验、响应编码、SSE 生命周期 | 添加只读查询 |
+| web | 嵌入资源、路由和展示 | app 管交互，overview 管矩阵，details 管卡片，charts 管绘图 |
+
+## 生命周期与一致性
+
+仅模拟模式启动时倒填 299 个模拟时间点并写入当前帧，再按秒追加。缓存保留 300 帧，满后覆盖最旧帧。写入时关闭本轮信号通道并换新。读取最新帧和获取下一次通知在同一读锁内完成，避免读写交错导致漏掉通知。JSON 编码在锁外发生。慢浏览器可以跳帧，避免无界队列。
+
+快照写入后保持不可变。Recent 复制外层切片，里面的节点和 GPU 数组仍共享。不得通过返回值回写。浏览器初始连接和重连时取历史，再按 at 去重。每个窗口独立暂停。
+
+## 真实采集
+
+internal/connection 负责发现、本机配置与 SSH 传输。internal/service.Live 在每个连接启动一个可取消工作循环，等待首帧时状态为 connecting。internal/collector.Stream 驱动嵌入的 probe.py，每次请求一帧，检测超时、解析缺值并标记来源。读写资料和等待网络时不占用快照锁。
+
+每个节点最多一个活动工作循环，断开后忽略迟到的帧。每秒从所有连接提取快照并复制 GPU 切片，以便独立做过期判定和汇总。没有在线数据时显示连接管理页。密码登录使用 Go SSH，本机密钥模式使用 OpenSSH，二者共享采集协议。SSH 断线后不会自动重试用户密码。
+
+## 扩展演练
+
+1. 新指标先明确单位、可选性与兼容性，更新 model、数据字典和模拟样本。
+2. 在 service 判断缺失或非法值，补边界用例。展示层消费后端提供的资源状态。
+3. 在 UI 或新接口增加展示。修改 web 资源后重新编译。验收旧客户端行为和离线视图。
+
+Source.Sample 始终从本地读取。internal/mcp 通过固定 GET 获取 service.OverviewFrom 生成的精简视图，stdio 模式在构建 Live 之前返回。网页管理使用单独的 /manage/ 路径和桌面确认。见 [ADR 0003](decisions/0003-read-only-mcp.md)。

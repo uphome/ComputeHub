@@ -1,0 +1,104 @@
+# ComputeHub
+
+**从一个本地看板查看多台 Linux 服务器的 GPU，也能让 Codex 在任意项目里一次查完。**
+
+> 找一台有两张空闲 GPU 的服务器，每张至少剩 48 GiB 显存。优先选过去 5 分钟负载低的，给我机器名和卡号。
+
+ComputeHub 为每台已连接的服务器保持一条 SSH 长连接。网页和所有 MCP 客户端共用最近 5 分钟的内存缓存。即使多个项目同时选卡，服务器也只需采集一次。
+
+[快速体验](#快速体验) · [连接服务器](#连接服务器) · [接入 Codex](#接入-codex) · [安全边界](docs/security.md) · [MIT 许可证](LICENSE) · [English](README.en.md)
+
+![ComputeHub 模拟集群总览，显示六个节点、GPU 分布、利用率趋势和空闲卡列表](docs/images/overview.png)
+
+*截图使用内置模拟数据。总览按服务器排列 GPU，右下角按剩余显存列出空闲卡。*
+
+## 快速体验
+
+```sh
+git clone https://github.com/uphome/ComputeHub.git
+cd ComputeHub
+```
+
+在仓库根目录用 **Go 1.26 或更高版本**构建。网页、采集器和 MCP 客户端都打包在同一个可执行文件里，无需 Node.js、数据库或本机 GPU。
+
+**Windows · PowerShell**
+
+```powershell
+go build -trimpath -o .\bin\ComputeHub.exe ./cmd/computehub
+.\bin\ComputeHub.exe --mock --port 8731
+```
+
+**Linux / macOS**
+
+```sh
+go build -trimpath -o ./bin/computehub ./cmd/computehub
+./bin/computehub --mock --port 8731
+```
+
+打开 [演示看板](http://127.0.0.1:8731/)，点击 **atlas-01**。详情页把空闲的 GPU 2 和 GPU 6 排在最前面。GPU 3 虽然也有超过 48 GiB 可用显存，但已有任务在运行，因此不满足上面的空闲条件。
+
+![atlas-01 模拟详情，GPU 2 和 GPU 6 空闲，GPU 3 可共享，其余卡正在使用](docs/images/node.png)
+
+演示模式不读取 SSH 配置，也不连接服务器。按 `Ctrl+C` 退出。需要同时运行真实看板时，保留演示端口 8731 即可。
+
+## 连接服务器
+
+**本机**需要系统 OpenSSH 才能导入配置或用密钥登录。**远端**需要 Linux、可读的 `/proc`、Python 3.6+ 标准库、NVIDIA 驱动以及 NVML 或 `nvidia-smi`。无需安装 Python 包、申请 sudo 权限或部署常驻服务。
+
+1. 启动 `.\bin\ComputeHub.exe`（Linux / macOS 用 `./bin/computehub`），打开 [服务器页](http://127.0.0.1:8730/#servers)。使用链接中的 `127.0.0.1`。
+2. 点击 **导入 SSH 配置**，从 `~/.ssh/config` 勾选直连节点，或者点 **添加服务器** 手填地址、端口和用户名。首次管理时，在 Windows 系统弹窗或启动程序的终端核对网页上的六位编号。
+3. 首次连接某台主机时，先在终端用 SSH 连接并向管理员核对主机指纹。确认后点击看板里的 **连接**，选择本机密钥、SSH 代理或账号密码。
+4. 在 **集群总览** 查看所有节点，点开服务器检查显存和进程。**我的任务** 按各节点的登录账号筛选。
+
+目前支持直连及 SSH password 认证。跳板机、交互式挑战和二次验证暂不支持。关闭网页只停止显示，采集仍在继续。点 **断开** 可结束单台采集，退出本机服务会结束全部会话。服务重启后需要重新连接。
+
+## 接入 Codex
+
+保持真实看板运行。在用户级 `~/.codex/config.toml` 中添加以下配置，把 `command` 换成构建产物的**绝对路径**。如果已有同名配置，更新原条目即可。
+
+```toml
+[mcp_servers.gpu_cluster]
+command = 'D:\Tools\ComputeHub\bin\ComputeHub.exe'
+args = ["--mcp"]
+```
+
+重新加载 MCP 或新建 Codex 会话。在任意项目中试试这条指令。
+
+> 调用 `cluster_overview`，按节点筛选至少两张 `free` 卡、每张剩余显存至少 49152 MiB 的机器。列出卡号、最近 5 分钟的利用率峰值和样本数。样本不足时说明情况，只给建议。
+
+`cluster_overview` 是唯一的 MCP 工具，无需参数。它返回节点状态、CPU、内存和逐卡统计，包括 1 分钟与 5 分钟的平均利用率、峰值和独立样本数。它不能登录、修改连接、预订 GPU 或执行远程命令。服务未启动、处于演示模式或快照过期时，查询会报错，也不会自行发起 SSH。详见 [MCP 接口](docs/mcp.md)。
+
+## 怎样判断一张卡能不能用
+
+| 状态 | 判定与使用建议 |
+| --- | --- |
+| 空闲 `free` | 未发现计算进程，利用率为 0%，已用显存小于 1 GiB。再检查空闲时长和近期峰值。 |
+| 可共享 `shared` | 未满足空闲条件，利用率低于 40%，剩余显存至少 8 GiB。使用前先征得许可。 |
+| 忙碌 `busy` | 其余有效读数。 |
+| 离线、过期或未知 | 不计入可用容量。 |
+
+**空闲只描述观测结果。** ComputeHub 看不到调度器预约，也无法保证下一秒仍有余量。提交任务前请遵守集群规则。
+
+## 采集开销与隐私
+
+- **采样频率**　优先使用 NVML，每次采集完成后等待 3 秒。降级到 `nvidia-smi` 后等待 12 秒。网页每秒更新本地快照，MCP 按远端采样时间去重。
+- **实测开销**　每次连接的前约 5 分钟，服务器页显示探针的单核 CPU 占比、峰值内存、平均采集耗时和通信量。测量结束后保留结果，GPU 采集继续。单位和范围见[数据字典](docs/data-model.md)。
+- **本地数据**　服务器列表保存在用户配置目录的 `ComputeHub/servers.json`。Windows 路径为 `%APPDATA%\ComputeHub\servers.json`。程序不保存 SSH 密码，历史快照只保留在内存中。
+- **访问范围**　看板只监听 `127.0.0.1`。请在可信的个人电脑上运行，不要转发到公网。MCP 会过滤登录账号和进程名，但节点别名仍会发给 AI 客户端。需要隐藏 IP 时，请使用不含地址的别名。
+
+## 开发与贡献
+
+```sh
+go test ./...
+go vet ./...
+go build ./...
+python -I -B -S internal/collector/probe_test.py
+```
+
+最后一项是可选的 Python 探针测试，无需 GPU。提交问题时请优先用 Mock 复现，并移除截图、日志和配置中的地址、账号及凭据。
+
+[构建与调试](docs/development.md) · [架构](docs/architecture.md) · [HTTP 与 SSE](docs/api.md) · [路线图](docs/roadmap.md) · [更新记录](CHANGELOG.md)
+
+## 许可证
+
+ComputeHub 采用 [MIT 许可证](LICENSE)。Copyright © 2026 uphome.

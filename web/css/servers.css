@@ -1,0 +1,183 @@
+.login [hidden] { display: none !important; }
+.serverRow strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.serverRow > span {
+  overflow-wrap: anywhere;
+}
+.card .between {
+  overflow-wrap: anywhere;
+}
+.card .between small {
+  max-width: 100%;
+}
+.task {
+  overflow-wrap: anywhere;
+}
+.demo.live {
+  background: #e1f8ef;
+  color: #077e60;
+  border-color: #c0ebde;
+}
+.btn.primary {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.btn.primary:hover {
+  background: #2456d4;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.manage .section {
+  padding: 20px 22px;
+}
+.hostRow {
+  display: grid;
+  grid-template-columns: auto minmax(175px, 1fr) minmax(185px, 1.4fr) auto;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  gap: 16px;
+  padding: 20px 22px;
+}
+.device {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: #f1f4f9;
+  border-radius: 10px;
+  color: #7385a3;
+}
+.device.up {
+  color: #079673;
+  background: #e2f9ef;
+}
+.identity,
+.state,
+.candidate {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.identity small,
+.state small,
+.candidate span small {
+  display: block;
+  margin-top: 4px;
+}
+.state {
+  font-size: 13px;
+  color: #465974;
+}
+.state .dot {
+  margin-right: 7px;
+}
+.state small {
+  margin-left: 14px;
+}
+.empty {
+  padding: 30px 20px;
+  color: var(--muted);
+  text-align: center;
+}
+.login {
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 18px 90px #05163436;
+  color: var(--ink);
+  width: min(445px, 94vw);
+  padding: 24px;
+}
+.login::backdrop {
+  background: #081a3855;
+  backdrop-filter: blur(3px);
+}
+.login h2 {
+  font-size: 18px;
+}
+.login .fields {
+  display: grid;
+  gap: 15px;
+  margin: 16px 0;
+  max-height: 65vh;
+  overflow: auto;
+  padding: 4px;
+}
+.login input:not([type='checkbox']),
+.login select {
+  width: 100%;
+  display: block;
+  padding: 10px 12px;
+  font-size: 14px;
+  margin-top: 6px;
+}
+.login .candidate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.candidate input {
+  margin: 0;
+  min-height: 0;
+  accent-color: var(--blue);
+}
+.candidate > small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.candidate:has(input:checked) {
+  background: #f0f5ff;
+  border-color: #a3bcff;
+}
+.endpoint {
+  background: #f2f6fd;
+  padding: 11px 14px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  color: #415578;
+}
+.err {
+  color: #c6343c;
+  font-size: 13px;
+}
+.login footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+.login footer .btn {
+  padding: 8px 20px;
+}
+.connectNote {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 20px;
+  flex-wrap: wrap;
+}
+.connectNote a {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .hostRow {
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    padding: 15px;
+  }
+  .hostRow .row {
+    grid-column: 2;
+  }
+  .state {
+    grid-column: 2;
+  }
+  .manage .section {
+    padding: 14px;
+  }
+}

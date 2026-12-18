@@ -1,0 +1,42 @@
+# 本地 HTTP 接口 v0.3
+
+默认使用 http://127.0.0.1:8730。真实模式需要先访问根页面获得当前进程的 HttpOnly、SameSite=Strict Cookie。API 仅接受本机指定 Host，拒绝跨站读取。独立 Mock 实例只提供演示数据和 GET 接口。字段详见[数据字典](data-model.md)。
+
+| 路径 | 响应 | 说明 |
+|---|---|---|
+| /api/cluster | Snapshot | 当前已发布快照，不触发采集 |
+| /api/history?limit=60 | Snapshot[] | 由旧至新，省略 limit 默认 120，整数范围 1–300，越界返回 400 |
+| /api/events | text/event-stream | 连接时立即推送最新快照。之后每次更新发送一条 data 行及空行，慢读者可跳帧 |
+
+```powershell
+$root = 'http://127.0.0.1:8730'
+$null = Invoke-WebRequest "$root/" -SessionVariable localSession
+$frame = Invoke-RestMethod "$root/api/cluster" -WebSession $localSession
+$frame.mock
+$frame.summary
+(Invoke-RestMethod "$root/api/history?limit=60" -WebSession $localSession).Count
+```
+
+SSE 每条消息是完整快照。以 at 去重。断开后通过 EventSource 自动重连，客户端用 history 补回窗口。无增量补发或持久化保证。监控接口拒绝写请求。Mock 中所有帧均含 `"mock":true`，不得用于真实调度。
+
+## 本机连接管理
+
+普通 API Cookie 不能管理连接。网页首次管理时 POST /manage/unlock，需下述同源及表单头，另带 X-Confirmation 六位编号。在本机确认后返回 204 和独立的 HttpOnly 管理 Cookie，授权失败返回 403。已有管理 Cookie 时无需重复确认。
+
+`POST /manage/servers` 仅在真实模式开放。请求需同源 Origin、管理 Cookie、X-ComputeHub 为 manage，表单编码 application/x-www-form-urlencoded，大小上限 32 KiB。禁止将凭据放到地址栏或日志。
+
+| action | 字段 | 行为 |
+|---|---|---|
+| discover | 无 | 返回 options 供选择，调用本地 ssh -G，不登录 |
+| import | 可重复的 selected | 按主机别名从本机重查并保存 |
+| add | id、host、port、user | 增加手填直连项 |
+| connect | id、user、method，密码模式另含 password | password 或 key，异步发起一次会话 |
+| disconnect / remove | id | 断开，或断开并移除配置 |
+
+成功返回 200 且 error 为空，连接结果通过节点 status 异步更新。参数、重复、忙碌等返回 400 及错误码。访问受限返回 403。没有远程命令参数。
+
+新增字段尽量保持向后兼容。更改字段名、类型或单位需要同步迁移说明、测试和前端。
+
+## MCP 只读入口
+
+GET /read/overview 仅限真实模式、指定本机 Host、无 Origin 和 Sec-Fetch-Site、X-ComputeHub 值为 read。无 Cookie，无参数，不提供管理功能。成功返回 [精简视图](mcp.md)，缓存过期返回 503，不合规的访问返回 403。
