@@ -1,6 +1,6 @@
 # 本地 HTTP 接口 v0.3
 
-默认使用 http://127.0.0.1:8730。真实模式需要先访问根页面获得当前进程的 HttpOnly、SameSite=Strict Cookie。API 仅接受本机指定 Host，拒绝跨站读取。独立 Mock 实例只提供演示数据和 GET 接口。字段详见[数据字典](data-model.md)。
+默认使用 http://127.0.0.1:8730。真实模式需要先访问根页面获得当前进程的 HttpOnly、SameSite=Strict Cookie。API 仅接受本机指定 Host，拒绝跨站读取。独立 Mock 实例提供只读演示数据，并允许管理本实例的生命周期。字段详见[数据字典](data-model.md)。
 
 | 路径 | 响应 | 说明 |
 |---|---|---|
@@ -38,6 +38,12 @@ SSE 每条消息是完整快照。以 at 去重。断开后通过 EventSource �
 重连期间再次 connect 返回 busy。节点状态 retry_wait 和 reconnecting 都表示离线。disconnect 可随时停止重试。只读请求不会触发登录。
 
 新增字段尽量保持向后兼容。更改字段名、类型或单位需要同步迁移说明、测试和前端。
+
+## 管理本机服务
+
+`POST /manage/service` 与连接管理共用同源校验、管理 Cookie 和请求头。仅接受一个表单字段，例如 `action=restart` 或 `action=stop`，上限 128 字节。拒绝 URL 参数、重复字段和自定义命令。Mock 只开放本实例的 unlock 与 service 管理路径。
+
+请求有效返回 202 表示已接受。参数无效返回 400，未授权返回 403，正在退出时返回 409。202 响应及 `HEAD /` 提供 `X-ComputeHub-Instance` 随机实例标识，仅用于区分重启前后的服务，不提供任何授权。重启成功后需重新获取会话。
 
 ## MCP 只读入口
 

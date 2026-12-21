@@ -3,6 +3,7 @@ import { icon, time } from './charts.js';
 import { servers, manage } from './servers.js';
 import { overview } from './overview.js';
 import { details, tasks } from './details.js';
+import { serviceControls } from './management.js';
 
 const $ = (id) => document.getElementById(id);
 const pages = {
@@ -70,6 +71,7 @@ function render() {
   const [route, id] = location.hash.slice(1).split('/');
   const page = route === 'node' ? 'servers' : Object.hasOwn(pages, route) ? route : 'overview';
   const label = route === 'node' ? id : pages[page][1];
+  $('service').disabled = false;
   $('mode').classList.toggle('live', !s.mock);
   $('mode').textContent = s.mock ? '模拟数据' : 'SSH 只读';
   // Show real history only while a valid cluster sample is available.
@@ -201,5 +203,11 @@ content.addEventListener('change', (e) => {
 window.addEventListener('hashchange', () => {
   window.scrollTo(0, 0);
   render();
+});
+serviceControls($('service'), () => {
+  paused = true;
+  generation++;
+  source?.close();
+  history = [];
 });
 connect();

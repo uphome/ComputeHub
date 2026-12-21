@@ -14,7 +14,7 @@ func confirmManagement(code string) bool {
 		return false
 	}
 	defer tty.Close()
-	fmt.Fprintf(tty, "ComputeHub: approve browser management? If the browser shows %s, type that number: ", code)
+	fmt.Fprintf(tty, "ComputeHub: allow this browser to restart or stop this instance and manage SSH in live mode? If the browser shows %s, type that number: ", code)
 	s := bufio.NewScanner(tty)
 	return s.Scan() && s.Text() == code
 }

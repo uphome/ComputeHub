@@ -67,7 +67,9 @@ The local machine needs OpenSSH for config import and key authentication. Remote
 3. For a new host, connect with SSH in a terminal and verify the host key fingerprint with the administrator. Click **连接** to use OpenSSH keys or an agent, or enter your SSH username and password.
 4. Select **集群总览** for the cluster view. Open a node for per-GPU details or select **我的任务** to see processes matching the account used on each server.
 
-Only direct connections are supported. Jump hosts, keyboard-interactive challenges and MFA are not supported. Closing the tab leaves collection running. Select **断开** to disconnect one host or stop the local service to close all connections. Reconnect after restarting the service.
+Only direct connections are supported. Jump hosts, keyboard-interactive challenges and MFA are not supported. Closing the tab leaves collection running. Select **断开** to disconnect one host.
+
+Open **服务管理** in the top right to restart (**重启服务**) or stop (**关闭服务**) the local dashboard. Restart reuses the same port and refreshes the page. Both actions clear session passwords and history. Profiles and remote workloads are unaffected. Reconnect after restarting. A demo controls only itself.
 
 After the first valid sample, network failures and timeouts trigger retries after 5, 10, 30 and 60 seconds, then once per minute. Use **停止重连** to cancel. Authentication and host key failures stop retries. Stale readings are excluded from available capacity.
 

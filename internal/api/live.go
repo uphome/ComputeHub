@@ -18,10 +18,14 @@ import (
 
 // Full snapshots require a browser session. Management also needs desktop approval.
 // The local OS account/machine is trusted. No CORS support.
-func Live(h *store.History, live *service.Live, addr string) http.Handler {
-	return liveHandler(h, live, addr, confirmManagement)
+func Dashboard(h *store.History, live *service.Live, addr string, commands chan<- string) http.Handler {
+	return liveHandler(h, live, addr, confirmManagement, commands)
 }
-func liveHandler(h *store.History, live *service.Live, addr string, confirm func(string) bool) http.Handler {
+func liveHandler(h *store.History, live *service.Live, addr string, confirm func(string) bool, commands chan<- string) http.Handler {
+	initial, _ := h.Watch()
+	mock := initial.Mock
+	instance := rand.Text()
+	var stopping atomic.Bool
 	view := New(h)
 	admin := rand.Text()
 	adminCookie := "ch_admin_" + strings.TrimPrefix(addr, "127.0.0.1:")
@@ -37,6 +41,14 @@ func liveHandler(h *store.History, live *service.Live, addr string, confirm func
 		site := r.Header.Get("Sec-Fetch-Site")
 		if r.Host != addr || (origin != "" && origin != "http://"+addr) || (r.URL.Path != "/" && site != "" && site != "none" && site != "same-origin") {
 			http.Error(w, "Use http://"+addr+"/", 403)
+			return
+		}
+		if r.Method == "HEAD" && r.URL.Path == "/" {
+			w.Header().Set("X-ComputeHub-Instance", instance)
+		}
+		// A demo can only manage its own lifecycle, never SSH, MCP or the real cache.
+		if mock && r.URL.Path != "/manage/unlock" && r.URL.Path != "/manage/service" {
+			view.ServeHTTP(w, r)
 			return
 		}
 		// The MCP client only has a GET operation, no cookies or management capability.
@@ -78,7 +90,7 @@ func liveHandler(h *store.History, live *service.Live, addr string, confirm func
 			json.NewEncoder(w).Encode(map[string]string{"command": path})
 			return
 		}
-		if r.URL.Path != "/manage/servers" && r.URL.Path != "/manage/unlock" {
+		if r.URL.Path != "/manage/servers" && r.URL.Path != "/manage/unlock" && r.URL.Path != "/manage/service" {
 			view.ServeHTTP(w, r)
 			return
 		}
@@ -109,6 +121,14 @@ func liveHandler(h *store.History, live *service.Live, addr string, confirm func
 		}
 		if !allowed {
 			http.Error(w, "management approval required", 403)
+			return
+		}
+		if r.URL.Path == "/manage/service" {
+			manageService(w, r, commands, &stopping, instance)
+			return
+		}
+		if stopping.Load() || live == nil {
+			http.Error(w, "unavailable", 503)
 			return
 		}
 		manageServers(w, r, live)

@@ -509,9 +509,97 @@
 .card.mine {
   border-color: #a8befb;
 }
-.card.mine .between:last-child small:first-child {
-  color: #2f64df;
+.gpu-idle,
+.gpu-processes {
+  border-top: 1px solid var(--line);
+}
+.gpu-idle {
+  padding-top: 12px;
+  color: var(--muted);
+}
+.gpu-processes {
+  max-height: 166px;
+  overflow: auto;
+  scrollbar-width: thin;
+  container-type: inline-size;
+}
+.gpu-processes table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.gpu-processes th {
+  position: sticky;
+  top: 0;
+  padding: 10px 0 5px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.gpu-processes th:first-child {
+  width: 44%;
+}
+.gpu-processes th:last-child {
+  width: max(26%, 70px);
+}
+.gpu-processes td {
+  padding: 6px 0;
+}
+.gpu-processes tr:last-child td {
+  padding-bottom: 0;
+}
+.gpu-processes :is(th, td):last-child {
+  text-align: right;
+}
+.gpu-processes td:last-child {
+  color: #475a73;
+}
+.process-count,
+.process-user b {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 5px;
+  font: 600 11px/17px 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+}
+.process-count {
+  margin-left: 3px;
+  color: #516480;
+  background: #eff3f8;
+}
+.process-name,
+.process-user {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding-right: 8px;
+}
+.process-name {
   font-weight: 600;
+}
+.process-name .icon {
+  width: 16px;
+  height: 16px;
+  color: #7b8ba5;
+}
+.process-user {
+  color: #475a73;
+}
+.process-user b {
+  color: #285ad2;
+  background: #eaf0ff;
+}
+@container (max-width: 310px) {
+  .process-name .icon {
+    display: none;
+  }
+  .process-user {
+    gap: 3px;
+    padding-right: 3px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .spark path,

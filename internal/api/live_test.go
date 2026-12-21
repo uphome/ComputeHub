@@ -44,7 +44,7 @@ func grant(t *testing.T, handler http.Handler) *http.Cookie {
 func TestSplit(t *testing.T) {
 	h := store.New(2)
 	h.Add(model.Snapshot{At: time.Now().UnixMilli()})
-	handler := liveHandler(h, nil, local, func(string) bool { return false })
+	handler := liveHandler(h, nil, local, func(string) bool { return false }, nil)
 	for _, tc := range []struct {
 		verb, path, scope string
 		code              int
@@ -67,7 +67,7 @@ func TestSplit(t *testing.T) {
 	}
 }
 func TestMCPConfig(t *testing.T) {
-	handler := liveHandler(store.New(1), nil, local, func(string) bool { t.Fatal("unexpected management"); return false })
+	handler := liveHandler(store.New(1), nil, local, func(string) bool { t.Fatal("unexpected management"); return false }, nil)
 	page := httptest.NewRecorder()
 	handler.ServeHTTP(page, httptest.NewRequest("GET", "http://"+local+"/", nil))
 	for _, tc := range []struct {
@@ -102,7 +102,7 @@ func TestManagement(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer live.Close()
-	handler := liveHandler(store.New(2), live, local, func(s string) bool { return s == "123456" })
+	handler := liveHandler(store.New(2), live, local, func(s string) bool { return s == "123456" }, nil)
 	call := func(method, route, origin string, c *http.Cookie, body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, "http://"+local+route, strings.NewReader(body))
 		if c != nil {
@@ -255,7 +255,7 @@ func TestSSHLoginAndStreaming(t *testing.T) {
 	if code := l.Update([]connection.Profile{p}, ""); code != "" {
 		t.Fatal(code)
 	}
-	handler := liveHandler(store.New(2), l, local, func(s string) bool { return s == "123456" })
+	handler := liveHandler(store.New(2), l, local, func(s string) bool { return s == "123456" }, nil)
 	landing := httptest.NewRecorder()
 	handler.ServeHTTP(landing, httptest.NewRequest("GET", "http://"+local+"/", nil))
 	cookie := grant(t, handler)
@@ -303,7 +303,7 @@ func TestSSHLoginAndStreaming(t *testing.T) {
 	cache.Add(service.Prepare(l.Sample(time.Now())))
 	viewer := httptest.NewUnstartedServer(nil)
 	viewAddr := viewer.Listener.Addr().String()
-	viewer.Config.Handler = liveHandler(cache, l, viewAddr, func(string) bool { t.Error("MCP requested management"); return false })
+	viewer.Config.Handler = liveHandler(cache, l, viewAddr, func(string) bool { t.Error("MCP requested management"); return false }, nil)
 	viewer.Start()
 	defer viewer.Close()
 	for range 3 {

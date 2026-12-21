@@ -57,6 +57,12 @@ func (m Mock) Sample(at time.Time) model.Snapshot {
 					if kind == 'M' {
 						g.User = s.Owner
 						g.Task = "qwen-lora"
+						if k == 0 {
+							g.Processes = []model.Process{
+								{User: g.User, Task: g.Task, Seconds: g.Seconds},
+								{User: "chen", Task: "python", Seconds: g.Seconds + 1620},
+							}
+						}
 					}
 				}
 				n.GPUs = append(n.GPUs, g)

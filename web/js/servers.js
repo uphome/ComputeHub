@@ -1,5 +1,6 @@
 import { esc, icon, time } from './charts.js';
 import { matrix } from './overview.js';
+import { unlock } from './management.js';
 
 const labels = {
   disconnected: '未连接',
@@ -160,19 +161,13 @@ export async function manage(button, s, done) {
   cancel.onclick = () => dialog.close();
   dialog.showModal();
   // Approve the browser before requesting credentials or reading local aliases.
-  const code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
   const check = document.createElement('p');
-  check.textContent = '若出现系统确认框，请核对编号 ' + code + ' 并在两分钟内允许管理。';
   form.querySelector('.fields').hidden = true;
   form.querySelector('.fields').before(check);
   submit.disabled = true;
   try {
-    const response = await fetch('/manage/unlock', {
-      method: 'POST', redirect: 'error', body: new URLSearchParams(),
-      headers: { 'X-ComputeHub': 'manage', 'X-Confirmation': code },
-    });
+    await unlock(check);
     if (!form.isConnected) return;
-    if (!response.ok) throw Error('denied');
   } catch (e) {
     if (form.isConnected) { check.remove(); error(e); }
     return;

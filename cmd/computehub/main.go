@@ -8,8 +8,10 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"computehub/internal/api"
@@ -53,23 +55,21 @@ func main() {
 	h := store.New(300)
 	now := time.Now().Truncate(time.Second)
 	var source collector.Source
-	var handler http.Handler
+	var live *service.Live
 	if *mock {
 		source = collector.Mock{Start: now}
 		for i := 299; i > 0; i-- {
 			h.Add(service.Prepare(source.Sample(now.Add(-time.Duration(i) * time.Second))))
 		}
-		handler = api.New(h)
 	} else {
 		dir, err := os.UserConfigDir()
 		if err != nil {
 			log.Fatal(err)
 		}
-		live, err := service.NewLive(filepath.Join(dir, "ComputeHub", "servers.json"))
+		live, err = service.NewLive(filepath.Join(dir, "ComputeHub", "servers.json"))
 		if err != nil {
 			log.Fatal(err)
 		}
-		defer live.Close()
 		if *importSSH {
 			ps, err := connection.Discover(ctx)
 			if err != nil {
@@ -87,7 +87,6 @@ func main() {
 			}
 		}
 		source = live
-		handler = api.Live(h, live, addr)
 		log.Printf("Configured nodes: %d", len(live.Profiles()))
 	}
 	collect := func(t time.Time) { h.Add(service.Prepare(source.Sample(t.Truncate(time.Second)))) }
@@ -104,11 +103,51 @@ func main() {
 			}
 		}
 	}()
+	commands := make(chan string, 1)
+	handler := api.Dashboard(h, live, addr, commands)
 	srv := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
-	go func() { <-ctx.Done(); srv.Close() }()
+
 	log.Printf("ComputeHub | mock=%t | http://%s", *mock, addr)
 	go launch(addr, *noOpen)
-	if err := srv.Serve(listener); err != nil && err != http.ErrServerClosed {
-		log.Fatal(err)
+	served := make(chan error, 1)
+	go func() { served <- srv.Serve(listener) }()
+	var action string
+	select {
+	case <-ctx.Done():
+	case action = <-commands:
+	case err := <-served:
+		if err != nil && err != http.ErrServerClosed {
+			log.Print(err)
+		}
 	}
+	stop()
+	// Close long-running event streams before starting a replacement.
+	srv.Close()
+	listener.Close()
+	if live != nil {
+		live.Close()
+	}
+	if action == "restart" {
+		if err := restart(*port, *mock); err != nil {
+			log.Fatalf("Restart failed: %v", err)
+		}
+	}
+}
+
+// Only reuse the current dashboard's port and mode. Never replay one-shot
+// flags such as --try-keys or --import-ssh, or accept arguments from HTTP.
+func restart(port int, mock bool) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	args := []string{"--no-open", "--port", strconv.Itoa(port)}
+	if mock {
+		args = append(args, "--mock")
+	}
+	cmd := exec.Command(exe, args...)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	return cmd.Process.Release()
 }

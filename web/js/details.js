@@ -1,21 +1,40 @@
 import { icon, esc, bar, gib, duration, spark } from './charts.js';
 import { reason } from './servers.js';
 import { states } from './overview.js';
+function processList(g, owner) {
+  const rows = g.processes?.length ? g.processes : g.user ? [g] : [];
+  if (!rows.length) {
+    const idle = g.state === 'free';
+    const elapsed = idle && g.seconds ? '已观察空闲 ' + duration(g.seconds) : '';
+    return `<div class="between gpu-idle"><span>${idle ? '无人占用' : '未检测到计算进程'}</span><small>${elapsed}</small></div>`;
+  }
+  return `<div class="gpu-processes">
+   <table aria-label="GPU ${g.index} 计算进程">
+    <thead><tr><th>进程 <span class="process-count">${rows.length}</span></th><th>用户</th><th>运行时长</th></tr></thead>
+    <tbody>${rows.map((p) => `<tr>
+     <td><div class="process-name">${icon('task')}<span>${esc(p.task)}</span></div></td>
+     <td><div class="process-user"><span>${esc(p.user)}</span>${owner && p.user === owner ? '<b>我</b>' : ''}</div></td>
+     <td>${duration(p.seconds)}</td>
+    </tr>`).join('')}</tbody>
+   </table>
+  </div>`;
+}
+
 function gpuCard(g, n, history) {
+  const owner = n.owner || history.at(-1).owner;
   const colors = { free: '#0eaf83', busy: '#356af3', shared: '#e29a21', unknown: '#999' };
   const data = history
     .slice(-60)
     .map((s) => s.nodes.find((item) => item.id === n.id)?.gpus.find((c) => c.index === g.index)?.util)
     .filter(Number.isFinite);
   const avg = data.reduce((a, b) => a + b, 0) / Math.max(1, data.length);
-  return `<article class="panel card ${g.user && g.user === (n.owner || history.at(-1).owner) ? 'mine' : ''}">
+  return `<article class="panel card ${g.user && g.user === owner ? 'mine' : ''}">
  <div class="between"><h3>GPU ${g.index}</h3><span class="chip ${g.state}">${states[g.state]}</span></div>
  <div class="between"><strong>${g.util}%</strong><small>近 1 分钟平均 ${avg.toFixed(1)}%</small></div>
  ${spark(data, 'gpu' + g.index, colors[g.state])}
  <div class="between"><span>可用 ${gib(g.totalMiB - g.usedMiB)} GiB</span><small>已用 ${gib(g.usedMiB)} / ${gib(g.totalMiB)} GiB</small></div>
  ${bar((100 * g.usedMiB) / g.totalMiB)}
- <div class="between"><small>${g.user ? (g.user && g.user === (n.owner || history.at(-1).owner) ? '我的任务' : esc(g.user)) + ' · ' + esc(g.task) : '无人占用'}</small><small>${g.user ? '' : g.state === 'free' ? '已观察空闲 ' : ''}${g.seconds ? duration(g.seconds) : '—'}</small></div>
- ${g.processes?.length > 1 ? `<div><small>全部 ${g.processes.length} 个计算进程</small>${g.processes.map((p) => `<div class="between"><small>${esc(p.user)} · ${esc(p.task)}</small><small>${duration(p.seconds)}</small></div>`).join('')}</div>` : ''}
+ ${processList(g, owner)}
  </article>`;
 }
 export function details(history, id) {
