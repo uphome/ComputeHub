@@ -33,5 +33,6 @@ func launch(addr string, disabled bool) {
 	url := "http://" + addr + "/"
 	if err := openBrowser(url); err != nil {
 		log.Printf("Open %s manually (%v)", url, err)
+		showLaunchError("无法自动打开浏览器，请手动访问 " + url)
 	}
 }

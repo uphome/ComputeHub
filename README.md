@@ -25,7 +25,7 @@ ComputeHub 通过 SSH 把多台 Linux 服务器的 NVIDIA GPU 使用情况汇总
 | Linux | [Linux x64](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-linux-amd64) | [Linux ARM64](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-linux-arm64) |
 | macOS | [Intel Mac](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-darwin-amd64) | [Apple 芯片](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-darwin-arm64) |
 
-- **Windows**　把下载的文件放在固定目录，双击运行。保留终端窗口，按 `Ctrl+C` 可停止服务。
+- **Windows**　把下载的文件放在固定目录，双击运行。当前源码构建的 Windows 版在后台运行，可在看板右上角选择「服务管理」关闭或重启。旧版如 v0.3.1 仍会打开终端，按 `Ctrl+C` 可停止。
 - **Linux / macOS**　在下载目录执行 `chmod +x ComputeHub-linux-amd64`，然后执行 `./ComputeHub-linux-amd64`。两条命令中的文件名都要换成你实际下载的版本。
 
 程序会打开 [本机看板](http://127.0.0.1:8730/)。首次使用请[连接服务器](#连接服务器)。重复启动同端口、同模式的程序会打开已有实例。使用 `--no-open` 可关闭自动打开浏览器。Release 附有 [SHA-256 校验清单](https://github.com/uphome/ComputeHub/releases/latest/download/checksums.txt)，当前发布文件未做平台代码签名。
@@ -44,7 +44,7 @@ cd ComputeHub
 **Windows · PowerShell**
 
 ```powershell
-go build -trimpath -o .\bin\ComputeHub.exe ./cmd/computehub
+go build -trimpath -ldflags "-H=windowsgui" -o .\bin\ComputeHub.exe ./cmd/computehub
 .\bin\ComputeHub.exe --mock --port 8731
 ```
 

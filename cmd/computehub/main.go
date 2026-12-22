@@ -40,6 +40,13 @@ func main() {
 		}
 		return
 	}
+	// Interactive Windows builds have no console. Keep --mcp and --no-open unattended.
+	failStartup := func(message string, err error) {
+		if !*noOpen {
+			showLaunchError(message)
+		}
+		log.Fatalf("%s (%v)", message, err)
+	}
 	listener, err := net.Listen("tcp4", addr)
 	if err != nil {
 		if !*importSSH && !*keys && running(addr, *mock) {
@@ -47,7 +54,7 @@ func main() {
 			launch(addr, *noOpen)
 			return
 		}
-		log.Fatalf("Cannot listen on %s. Choose another --port. %v", addr, err)
+		failStartup("无法监听 "+addr+"，请检查端口占用或使用 --port 指定其他端口。", err)
 	}
 	defer listener.Close()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -64,16 +71,16 @@ func main() {
 	} else {
 		dir, err := os.UserConfigDir()
 		if err != nil {
-			log.Fatal(err)
+			failStartup("无法找到本机用户配置目录。", err)
 		}
 		live, err = service.NewLive(filepath.Join(dir, "ComputeHub", "servers.json"))
 		if err != nil {
-			log.Fatal(err)
+			failStartup("无法读取服务器列表，请检查 ComputeHub 配置目录中的 servers.json。", err)
 		}
 		if *importSSH {
 			ps, err := connection.Discover(ctx)
 			if err != nil {
-				log.Fatal("SSH config unavailable")
+				failStartup("无法导入本机 SSH 配置。", err)
 			}
 			for _, p := range ps {
 				if code := live.Update([]connection.Profile{p}, ""); code != "" && code != "duplicate" {

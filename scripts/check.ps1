@@ -14,7 +14,10 @@ try {
     Invoke-GoCheck vet ./...
     Invoke-GoCheck build ./...
     if ($Package) {
-        Invoke-GoCheck build -trimpath -ldflags '-s -w' -o $Output ./cmd/computehub
+        $ldflags = '-s -w'
+        $targetOS = Invoke-GoCheck env GOOS
+        if ($targetOS -eq 'windows') { $ldflags += ' -H=windowsgui' }
+        Invoke-GoCheck build -trimpath -ldflags $ldflags -o $Output ./cmd/computehub
     }
 } finally {
     Pop-Location

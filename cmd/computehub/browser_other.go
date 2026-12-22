@@ -8,6 +8,9 @@ import (
 	"runtime"
 )
 
+// Terminal builds already print launch errors to stderr.
+func showLaunchError(string) {}
+
 func openBrowser(url string) error {
 	if runtime.GOOS == "darwin" {
 		return exec.Command("open", url).Run()

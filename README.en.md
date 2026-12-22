@@ -24,7 +24,7 @@ Download the binary for **the computer running the dashboard** from the [latest 
 | Linux | [Linux x64](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-linux-amd64) | [Linux ARM64](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-linux-arm64) |
 | macOS | [Intel Mac](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-darwin-amd64) | [Apple silicon](https://github.com/uphome/ComputeHub/releases/latest/download/ComputeHub-darwin-arm64) |
 
-- **Windows** · Save the file in a permanent location and double-click it. Leave the console open. Press `Ctrl+C` to stop.
+- **Windows** · Save the file in a permanent location and double-click it. Current Windows builds run in the background. Use **服务管理** in the dashboard to stop or restart the service. Older releases such as v0.3.1 still use a console and support `Ctrl+C`.
 - **Linux / macOS** · Run `chmod +x ComputeHub-linux-amd64` followed by `./ComputeHub-linux-amd64`, substituting the downloaded filename in both commands.
 
 The [dashboard](http://127.0.0.1:8730/) opens automatically. [Connect a server](#connect-a-server) or run with `--mock --port 8731` to explore the demo. Starting again on the same port in the same mode reopens the existing dashboard. Use `--no-open` to suppress browser launch. [SHA-256 checksums](https://github.com/uphome/ComputeHub/releases/latest/download/checksums.txt) are provided. These builds are unsigned.
@@ -41,7 +41,7 @@ From the repository root, build with **Go 1.26 or later**. The dashboard, probe 
 **Windows · PowerShell**
 
 ```powershell
-go build -trimpath -o .\bin\ComputeHub.exe ./cmd/computehub
+go build -trimpath -ldflags "-H=windowsgui" -o .\bin\ComputeHub.exe ./cmd/computehub
 .\bin\ComputeHub.exe --mock --port 8731
 ```
 

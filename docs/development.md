@@ -8,7 +8,9 @@
 .\bin\ComputeHub.exe -port 8730
 ```
 
-已有程序运行时，先关闭对应的控制台，或指定 `-Package -Output bin/preview.exe` 并用 `-port 8731` 并行验收。网页来自内嵌资源，修改后请重新编译并刷新浏览器。其他系统使用 `go test ./...`、`go vet ./...`、`go build ./cmd/computehub` 即可。
+Windows 打包时使用 `-H=windowsgui`，双击启动和网页重启均无需终端。调试日志可用 `go run ./cmd/computehub` 查看。
+
+已有程序运行时，先在「服务管理」中关闭对应服务，或指定 `-Package -Output bin/preview.exe` 并用 `-port 8731` 并行验收。网页来自内嵌资源，修改后请重新编译并刷新浏览器。其他系统使用 `go test ./...`、`go vet ./...`、`go build ./cmd/computehub` 即可。
 
 ## 变更检查
 
@@ -29,6 +31,6 @@
 中文文档使用 UTF-8、相对路径和可运行示例。用“已交付、规划、待评估”区分状态。API 变更需写明字段、单位、缺失含义、错误与测试。设计记录使用 docs/decisions/NNNN-topic.md，包含背景、决策、代价及复审条件。示例只用虚构标识。
 ## 发布
 
-发布文件使用 `python -I -B -S scripts/release.py` 构建。脚本要求空的 dist 目录，生成 Windows、Linux、macOS 各两个架构的可执行文件和 checksums.txt。用 `-trimpath` 去除本机构建路径，关闭 VCS 元数据和 cgo。发布前运行测试并核对二进制的架构、文件名、SHA-256 和启动行为。
+发布文件使用 `python -I -B -S scripts/release.py` 构建。脚本要求空的 dist 目录，生成 Windows、Linux、macOS 各两个架构的可执行文件和 checksums.txt。用 `-trimpath` 去除本机构建路径，关闭 VCS 元数据和 cgo。发布脚本会检查两种 Windows 架构的 PE 子系统。发布前运行测试并核对二进制的架构、文件名、SHA-256 和启动行为。确认 Windows 版在 `--mcp` 模式下仍能通过标准输入输出管道完成初始化及查询。
 
 测试自动打开时使用空白配置和独立端口。重复运行应打开同一看板并返回，模式冲突应明确报错。无人值守或 CI 请带 `--no-open`。确认 Mock 页面不生成 MCP 配置，真实测试实例生成的命令是它自己的绝对路径，非默认端口包含在参数内。请勿上传含个人路径的截图。
