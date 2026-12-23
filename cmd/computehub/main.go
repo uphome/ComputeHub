@@ -88,11 +88,7 @@ func main() {
 				}
 			}
 		}
-		if *keys {
-			for _, p := range live.Profiles() {
-				live.Connect(p.ID, "", "")
-			}
-		}
+		live.AutoStart(*keys)
 		source = live
 		log.Printf("Configured nodes: %d", len(live.Profiles()))
 	}

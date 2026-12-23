@@ -20,12 +20,34 @@ type Profile struct {
 	User     string `json:"user"`
 	Port     int    `json:"port"`
 	Imported bool   `json:"imported,omitempty"`
+	Login    string `json:"login,omitempty"`
+	Ref      string `json:"credentialRef,omitempty"`
+	Auto     bool   `json:"autoConnect,omitempty"`
+	NoRetry  bool   `json:"noRetry,omitempty"`
 }
 
 var safe = regexp.MustCompile("^[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,127}$")
 var userName = regexp.MustCompile("^[a-zA-Z0-9_][a-zA-Z0-9_.@-]{0,127}$")
 
+func (p Profile) Saved() bool { return p.Login == "session" || p.Login == "local" }
+
 func (p Profile) Valid() bool {
+	switch p.Login {
+	case "":
+		if p.Auto {
+			return false
+		}
+	case "key":
+	case "session", "local":
+		if !safe.MatchString(p.Ref) {
+			return false
+		}
+	default:
+		return false
+	}
+	if !p.Saved() && p.Ref != "" {
+		return false
+	}
 	return safe.MatchString(p.ID) && safe.MatchString(p.Host) && userName.MatchString(p.User) && p.Port > 0 && p.Port <= 65535
 }
 

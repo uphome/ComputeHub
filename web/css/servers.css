@@ -100,9 +100,9 @@
 }
 .login .fields {
   display: grid;
-  gap: 15px;
-  margin: 16px 0;
-  max-height: 65vh;
+  gap: 12px;
+  margin: 14px 0;
+  max-height: max(160px, calc(94dvh - 165px));
   overflow: auto;
   padding: 4px;
 }
@@ -165,7 +165,31 @@
 .connectNote a {
   margin-left: auto;
 }
-@media (max-width: 760px) {
+.login-options {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.login-options label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.login-options input {
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--blue);
+}
+.login-options label:has(:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+.login-note { line-height: 1.6; }
+.manage .row, .manage .section { flex-wrap: wrap; gap: 8px; }
+@media (max-width: 960px) {
   .hostRow {
     grid-template-columns: auto 1fr;
     gap: 10px;

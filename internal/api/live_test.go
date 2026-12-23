@@ -125,7 +125,18 @@ func TestManagement(t *testing.T) {
 	if call("POST", "/manage/servers", "http://"+local, c, "action=add").Code != 403 {
 		t.Fatal("read cookie used for management")
 	}
+	if call("POST", "/manage/servers", "http://"+local, c, "action=forget_all").Code != 403 {
+		t.Fatal("read cookie can clear passwords")
+	}
 	c = grant(t, handler)
+	for _, body := range []string{"action=forget", "action=forget_all&id=test", "action=connect&id=test&method=saved"} {
+		if call("POST", "/manage/servers", "http://"+local, c, body).Code != 400 {
+			t.Fatal("invalid credential action accepted")
+		}
+	}
+	if call("POST", "/manage/servers", "http://"+local, c, "action=forget_all").Code != 200 {
+		t.Fatal("clear empty list")
+	}
 	r := call("POST", "/manage/servers", "http://"+local, c, "action=add&id=test&host=localhost&port=22&user=test&password=fixture")
 	if r.Code != 200 {
 		t.Fatal(r.Body.String())

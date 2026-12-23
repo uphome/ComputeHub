@@ -22,6 +22,7 @@ Windows 打包时使用 `-H=windowsgui`，双击启动和网页重启均无需�
 
 ## SSH 回归
 
+- 默认使用内存替身测试凭据。Windows 可显式设置 `COMPUTEHUB_TEST_VAULT=1` 后运行 `go test ./internal/service -run TestWindowsVault -count=1`。测试仅创建、读取和清除随机命名的虚构条目。
 - Go 测试使用临时目录和临时的回环 SSH 服务，覆盖主机密钥变化、密码错误、网络中断后重新登录、退避与取消、连续请求、主动断开、跨站请求拒绝、配置持久化和过期判定。绝不使用开发者凭据作为测试数据。
 - 可选执行 `python -I -B -S internal/collector/probe_test.py` 验证模拟的 nvidia-smi 解析、进程映射和心跳退出，无需 GPU。该测试没有测量真实驱动性能。
 - 真实验收需用户在面板手动登录。核对两帧之间采样时间、GPU 索引、显存、进程与服务器侧读数，再确认断开后采集器退出。

@@ -69,7 +69,9 @@ The local machine needs OpenSSH for config import and key authentication. Remote
 
 Only direct connections are supported. Jump hosts, keyboard-interactive challenges and MFA are not supported. Closing the tab leaves collection running. Select **断开** to disconnect one host.
 
-Open **服务管理** in the top right to restart (**重启服务**) or stop (**关闭服务**) the local dashboard. Restart reuses the same port and refreshes the page. Both actions clear session passwords and history. Profiles and remote workloads are unaffected. Reconnect after restarting. A demo controls only itself.
+To reconnect after an update on Windows, go to **服务器 → 连接**, choose **记住密码 → 在此电脑上（Windows 凭据管理器）** and check **启动 ComputeHub 时自动连接**. Settings take effect after the first valid sample. Choose **直到注销 Windows** to retain the password only until Windows sign-out. SSH keys also support automatic startup. Disconnect keeps saved settings. **忘记密码** disconnects and deletes one saved login. **清除全部密码** clears saved passwords for the current server list. Only save on a trusted personal computer. Other programs running as the same Windows user may access stored credentials.
+
+Open **服务管理** in the top right to restart (**重启服务**) or stop (**关闭服务**) the local dashboard. Restart reuses the same port and refreshes the page. Both actions clear session passwords and history. Profiles and remote workloads are unaffected. Only opted-in profiles reconnect on launch. A demo controls only itself.
 
 After the first valid sample, network failures and timeouts trigger retries after 5, 10, 30 and 60 seconds, then once per minute. Use **停止重连** to cancel. Authentication and host key failures stop retries. Stale readings are excluded from available capacity.
 
@@ -106,7 +108,7 @@ The only MCP tool is `cluster_overview`. It takes no arguments and returns host 
 
 - **Sampling.** The probe waits three seconds after each NVML sample, or twelve seconds when using the `nvidia-smi` fallback. The dashboard refreshes the local snapshot each second. Trend calculations in MCP count each remote sample once.
 - **Overhead.** The server view measures single-core CPU usage, peak probe RSS, mean collection time and application bytes per second for about five minutes after each connection. The last reading remains visible as GPU sampling continues.
-- **Storage.** Host profiles live under `ComputeHub/servers.json` in the user configuration directory, at `%APPDATA%\ComputeHub\servers.json` on Windows. ComputeHub keeps SSH passwords only in process memory for the current monitoring session, including retries. Snapshot history stays in memory.
+- **Storage.** Host profiles live under `ComputeHub/servers.json` in the user configuration directory, at `%APPDATA%\ComputeHub\servers.json` on Windows. SSH passwords stay in memory by default. Optional Windows storage uses Credential Manager. No password is written to the profile file. Snapshot history stays in memory.
 - **Access.** Run only on a trusted personal machine. The service binds to `127.0.0.1` and local processes can read monitoring data. Do not expose the port publicly. MCP omits account and process names, but the AI client receives host aliases. Choose aliases that do not reveal private addresses.
 
 ## Development

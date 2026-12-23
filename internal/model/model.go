@@ -44,6 +44,11 @@ type LastSample struct {
 	GPUUtil   []int `json:"gpuUtil"`
 }
 type Node struct {
+	Login      string      `json:"login,omitempty"`
+	Auto       bool        `json:"autoConnect,omitempty"`
+	NoRetry    bool        `json:"noRetry,omitempty"`
+	CanSave    bool        `json:"canSave,omitempty"`
+	LoginError string      `json:"loginError,omitempty"`
 	Reconnect  *Reconnect  `json:"reconnect,omitempty"`
 	LastSample *LastSample `json:"lastSample,omitempty"`
 	Probe      *ProbeStats `json:"probe,omitempty"`

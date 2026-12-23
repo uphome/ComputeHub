@@ -61,6 +61,7 @@ function settings(s) {
  <div class="between">开源许可<a class="link" href="/licenses.txt" target="_blank" rel="noopener">MIT · Go ${icon('arrow')}</a></div></section>${guide(s.mock)}`;
 }
 function status() {
+  if (!content.isConnected) return;
   $('status').textContent = paused ? '显示已暂停' : connected ? '服务已连接' : '正在重连';
   document.querySelector('.connection i').classList.toggle('off', paused || !connected);
   $('pause').innerHTML = paused ? icon('play') + '继续' : icon('pause') + '暂停';
@@ -69,7 +70,7 @@ function status() {
 }
 function render() {
   const s = history.at(-1);
-  if (!s) return;
+  if (!s || !content.isConnected) return;
   const [route, id] = location.hash.slice(1).split('/');
   const page = route === 'node' ? 'servers' : Object.hasOwn(pages, route) ? route : 'overview';
   const label = route === 'node' ? id : pages[page][1];
@@ -107,7 +108,9 @@ function render() {
   patch(content, view);
 }
 let generation = 0;
+let refreshTimer;
 async function load() {
+  if (!content.isConnected) return;
   const request = ++generation;
   try {
     const r = await fetch('/api/history?limit=300');
@@ -120,6 +123,7 @@ async function load() {
     );
     render();
   } catch {
+    if (request !== generation) return;
     connected = false;
     status();
   }
@@ -168,7 +172,7 @@ $('pause').onclick = () => {
 $('refresh').onclick = async () => {
   $('refresh').classList.add('spin');
   await load();
-  setTimeout(() => $('refresh').classList.remove('spin'), 550);
+  setTimeout(() => $('refresh')?.classList.remove('spin'), 550);
 };
 content.addEventListener('click', (e) => {
   const toggle = e.target.closest('[data-task-group]');
@@ -195,7 +199,8 @@ content.addEventListener('click', (e) => {
         status();
       }
       if (location.hash !== '#servers') location.hash = '#servers';
-      setTimeout(load, 1100);
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(load, 1100);
     });
     return;
   }
@@ -218,6 +223,7 @@ window.addEventListener('hashchange', () => {
   render();
 });
 serviceControls($('service'), () => {
+  clearTimeout(refreshTimer);
   paused = true;
   generation++;
   source?.close();

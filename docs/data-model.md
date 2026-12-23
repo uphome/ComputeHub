@@ -7,6 +7,7 @@
 | Snapshot | at, mock, owner | Unix 毫秒、演示标记、当前演示用户名 |
 | Snapshot | nodes, summary | 节点数组、同一帧的汇总 |
 | Node | id, model, count | 稳定节点标识、卡型号、配置卡数 |
+| Node | login, autoConnect, noRetry, canSave, loginError | 可选登录方式（session、local、key）、启动连接、禁用重连、支持保存、保存错误。只供看板，密码和引用不进入快照 |
 | Node | online, cpu, ram, gpus | 在线状态、CPU 和内存百分比、卡列表。离线时忽略 cpu 和 ram，卡列表为空 |
 | GPU | index, util | 节点内稳定编号、利用率百分比 |
 | GPU | usedMiB, totalMiB | 显存整数 MiB，界面按 1024 MiB 换算为 1 GiB |

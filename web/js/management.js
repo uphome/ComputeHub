@@ -63,7 +63,7 @@ export function serviceControls(trigger, disconnect) {
         const count = s.nodes.filter((n) => ['online', 'connecting', 'stale', 'retry_wait', 'reconnecting'].includes(n.status)).length;
         note.textContent = s.mock
           ? '仅影响当前模拟看板，不会中断真实服务器的监控。'
-          : `将结束 ${count} 个监控会话，清空临时密码和历史数据。服务器列表会保留，启动后需重新连接。远程任务不受影响。`;
+          : `将结束 ${count} 个监控会话，清空临时密码和历史数据。服务器列表和已保存的密码会保留。下次启动将自动连接已勾选的服务器，其余需手动连接。远程任务不受影响。`;
         submit.disabled = false;
       } catch {
         note.textContent = '无法读取当前连接，请刷新页面后重试。';

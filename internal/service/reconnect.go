@@ -12,10 +12,20 @@ import (
 func (l *Live) monitor(ctx context.Context, w *worker, p connection.Profile, secret []byte) {
 	defer w.cancel()
 	defer clear(secret)
+	first := true
 	for ctx.Err() == nil {
 		reason := l.stream(ctx, p, string(secret), func(n model.Node) {
+			if first && n.Online {
+				first = false
+				if w.pending {
+					l.remember(w, p, secret)
+				}
+			}
 			l.publish(w, p.ID, n)
 		})
+		if reason == connection.Auth || reason == connection.HostKey {
+			l.disableAuto(w, p.ID)
+		}
 		delay := l.interrupted(w, p.ID, reason)
 		if delay == 0 {
 			return
@@ -52,7 +62,7 @@ func (l *Live) interrupted(w *worker, id, reason string) time.Duration {
 	clear(w.idle)
 	n := offline(l.nodes[id], reason)
 	// Only an established, previously healthy session can enable retries.
-	if n.LastSample == nil || (reason != connection.Network && reason != "timeout") {
+	if w.noRetry || n.LastSample == nil || (reason != connection.Network && reason != "timeout") {
 		delete(l.running, id)
 		l.nodes[id] = n
 		return 0

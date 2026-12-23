@@ -21,6 +21,9 @@ const labels = {
   duplicate: '名称或服务器地址已存在',
   busy: '已有连接，请先断开',
   limit: '最多 128 台服务器',
+  credential_missing: '密码已过期或不存在。请先忘记密码，再重新连接。',
+  vault_failed: '无法操作 Windows 凭据，请检查凭据管理器后重试。',
+  cleanup_failed: '保存失败，请在 Windows 凭据管理器中检查残留的 ComputeHub/SSH 条目。',
   save_failed: '本机配置未能保存',
   missing: '服务器已被移除',
   denied: '尚未授权。请重试，并在本机核对编号后允许管理。',
@@ -52,11 +55,20 @@ function measurement(n) {
   const p = n.probe;
   return `<small title="单核平均 CPU 含已结束的子进程。峰值内存仅含探针。数据量不含 SSH 封装。">探针 · ${p.done ? '测量完成' : '测量中'} ${p.seconds} 秒 · CPU ${p.cpuPct}% · 峰值 ${(p.peakKiB / 1024).toFixed(1)} MiB<br>平均采集 ${p.meanMs} ms · ${p.bytesPerSec} B/s · ${p.samples} 次</small>`;
 }
+const hasPassword = (n) => n.login === 'local' || n.login === 'session';
+function loginInfo(n) {
+  const info = [];
+  if (hasPassword(n)) info.push(n.login === 'local' ? '本机已记住密码' : 'Windows 登录期间记住');
+  if (n.autoConnect) info.push('启动时自动连接');
+  if (n.noRetry) info.push('断线不重连');
+  return info.length ? `<small>${info.join(' · ')}</small>` : '';
+}
+
 export function servers(s) {
   if (s.mock) return matrix(s.nodes, true);
   return `<section class="panel manage">
  <div class="section"><h2>SSH 连接 <small>${s.summary.online} / ${s.nodes.length} 在线</small></h2>
- <div class="row">${action('discover', '导入 SSH 配置')}${action('add', '＋ 添加服务器', '', 'primary')}</div></div>
+ <div class="row">${s.nodes.some(hasPassword) ? action('forget_all', '清除全部密码') : ''}${action('discover', '导入 SSH 配置')}${action('add', '＋ 添加服务器', '', 'primary')}</div></div>
  ${
    s.nodes
      .map((n) => {
@@ -64,10 +76,12 @@ export function servers(s) {
        const running = retrying || ['online', 'connecting', 'stale'].includes(n.status);
        return `<div class="hostRow">
  <span class="device ${n.online ? 'up' : ''}">${icon('server')}</span>
- <div class="identity"><strong>${esc(n.id)}</strong><small>${esc(n.owner)}@${esc(n.host)} · ${n.port}</small></div>
+ <div class="identity"><strong>${esc(n.id)}</strong><small>${esc(n.owner)}@${esc(n.host)} · ${n.port}</small>${loginInfo(n)}</div>
  <div class="state"><i class="dot ${n.online ? '' : 'off'}"></i>${n.online ? esc(n.model) : reason(n)}
- ${n.online ? `<small>${n.source === 'nvml' ? 'NVML · 3 秒' : 'nvidia-smi · 12 秒'} · 采样于 ${time(n.sampledAt)}</small>` : ''}${connectionHistory(n, s.at)}${measurement(n)}</div>
+ ${n.online ? `<small>${n.source === 'nvml' ? 'NVML · 3 秒' : 'nvidia-smi · 12 秒'} · 采样于 ${time(n.sampledAt)}</small>` : ''}${connectionHistory(n, s.at)}${measurement(n)}
+ ${n.loginError ? `<small class="err">${labels[n.loginError] || labels.save_failed}</small>` : ''}</div>
  <div class="row">${running ? action('disconnect', retrying ? '停止重连' : '断开', n.id) : action('connect', '连接', n.id, 'primary')}
+ ${hasPassword(n) ? action('forget', '忘记密码', n.id) : ''}
  ${n.online ? `<a class="btn" href="#node/${encodeURIComponent(n.id)}">详情</a>` : action('remove', '移除', n.id)}</div></div>`;
      })
      .join('') || '<p class="empty">导入本机 SSH 配置，或手动添加 Linux 服务器。</p>'
@@ -113,6 +127,8 @@ export async function manage(button, s, done) {
     add: '添加服务器',
     connect: '连接服务器',
     discover: '导入 SSH 配置',
+    forget: '忘记此服务器的密码？',
+    forget_all: '清除全部已保存的密码？',
     disconnect: '断开连接',
     remove: '移除服务器',
   };
@@ -120,18 +136,34 @@ export async function manage(button, s, done) {
     add: '保存',
     connect: '连接',
     discover: '导入所选',
+    forget: '忘记并断开',
+    forget_all: '清除并断开',
     disconnect: '断开',
     remove: '移除',
   };
   const host = n ? `<p class="endpoint">${esc(id)} · ${esc(n.host)}:${n.port}</p>` : '';
   let body = '';
   if (cmd === 'connect') {
-    body =
-      host +
-      field('SSH 用户名', 'user', n.owner) +
-      `<label>认证方式<select name="method"><option value="password">账号密码</option><option value="key">本机 OpenSSH 密钥 / 代理</option></select></label>
-  <label>密码<input name="password" type="password" autocomplete="off" required maxlength="4096"></label>
-  <small>首次采样成功后断网会自动重连。密码仅保留在本机服务内存中，断开或退出服务后需重新输入。</small>`;
+    const auth = hasPassword(n)
+      ? `<input type="hidden" name="method" value="saved"><p>使用 ${esc(n.owner)} 的已保存密码。${n.login === 'session' ? '注销 Windows 后失效。' : ''}如需更换账号或密码，请先选择「忘记密码」。</p>`
+      : field('SSH 用户名', 'user', n.owner) +
+        `<label>认证方式<select name="method"><option value="password">账号密码</option><option value="key" ${n.login === 'key' ? 'selected' : ''}>本机 OpenSSH 密钥 / 代理</option></select></label>
+        <label>密码<input name="password" type="password" autocomplete="off" required maxlength="4096"></label>
+        ${n.canSave ? `<label>记住密码<select name="save">
+          <option value="">仅本次连接（内存）</option>
+          <option value="session">直到注销 Windows</option>
+          <option value="local">在此电脑上（Windows 凭据管理器）</option>
+        </select></label>` : ''}`;
+    body = host + auth +
+      `<div class="login-options">
+        <label><input type="checkbox" name="auto" ${n.autoConnect ? 'checked' : ''}>启动 ComputeHub 时自动连接</label>
+        <label><input type="checkbox" name="retry" ${n.noRetry ? '' : 'checked'}>断线后自动重连</label>
+      </div><small class="login-note"></small>`;
+  } else if (cmd === 'forget' || cmd === 'forget_all') {
+    body = host + (cmd === 'forget'
+      ? '删除此服务器的已保存密码，停止监控并取消启动自动连接。'
+      : '删除当前服务器列表中由 ComputeHub 保存的所有密码，断开相关监控并取消其启动自动连接。密钥连接和仅内存连接不受影响。') +
+      '服务器列表和远程任务不受影响。';
   } else if (cmd === 'add') {
     body =
       field('显示名称（英文、数字、点或短横线）', 'id') +
@@ -145,8 +177,8 @@ export async function manage(button, s, done) {
     body =
       host +
       (cmd === 'remove'
-        ? '只移除本机记录并断开连接，不修改 SSH 配置和远程主机。'
-        : '停止采集和自动重连，并释放本次会话的密码。');
+        ? '移除本机记录和对应的已保存密码，并断开连接。不修改 SSH 配置和远程主机。'
+        : `停止本次采集和重连，释放内存中的密码。${hasPassword(n) ? '已保存的密码会保留。' : ''}${n.autoConnect ? '下次启动仍会自动连接。' : ''}`);
   }
   dialog.innerHTML = `<form autocomplete="off" method="dialog">
   <h2>${titles[cmd]}</h2><div class="fields">${body}</div>
@@ -201,13 +233,31 @@ export async function manage(button, s, done) {
     }
   }
   if (cmd === 'connect') {
-    const { method, password } = form.elements;
-    method.onchange = () => {
-      password.value = '';
-      password.disabled = method.value === 'key';
-      password.parentElement.hidden = password.disabled;
+    const { method, password, save, auto } = form.elements;
+    const note = form.querySelector('.login-note');
+    const update = () => {
+      const entering = method.value === 'password';
+      for (const input of [password, save]) {
+        if (!input) continue;
+        input.disabled = !entering;
+        input.parentElement.hidden = !entering;
+      }
+      auto.disabled = entering && !save?.value;
+      if (auto.disabled) auto.checked = false;
+      note.textContent = auto.disabled
+        ? '断开或退出后需重新输入密码。记住密码或使用密钥后可开启自动连接。'
+        : method.value === 'key'
+          ? '使用本机 OpenSSH 配置。自动连接需要可用的密钥或代理。'
+          : '首次采样成功后保存设置。同一 Windows 账户下的其他程序也可能读取已保存的密码。';
     };
-    password.focus();
+    if (password) method.onchange = () => {
+      password.value = '';
+      if (save) save.value = '';
+      update();
+    };
+    if (save) save.onchange = update;
+    update();
+    if (password && !password.disabled) password.focus();
   }
   form.onsubmit = async (e) => {
     e.preventDefault();
@@ -215,7 +265,10 @@ export async function manage(button, s, done) {
     const fields = new FormData(form);
     fields.set('action', cmd === 'discover' ? 'import' : cmd);
     if (id) fields.set('id', id);
-    if (cmd === 'connect') form.elements.password.value = '';
+    if (cmd === 'connect') {
+      if (form.elements.password) form.elements.password.value = '';
+      if (!form.elements.retry.checked) fields.set('retry', 'off');
+    }
     busy = submit.disabled = cancel.disabled = true;
     try {
       await request(fields);

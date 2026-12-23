@@ -30,8 +30,14 @@ SSE 每条消息是完整快照。以 at 去重。断开后通过 EventSource �
 | discover | 无 | 返回 options 供选择，调用本地 ssh -G，不登录 |
 | import | 可重复的 selected | 按主机别名从本机重查并保存 |
 | add | id、host、port、user | 增加手填直连项 |
-| connect | id、user、method，密码模式另含 password | password 或 key，异步启动监控，首次采样成功后允许自动重连 |
-| disconnect / remove | id | 取消连接及待执行的重试，remove 同时移除配置 |
+| connect | id、method，可选 user、save、auto、retry | password 需带 password，key 使用 OpenSSH，saved 复用该记录绑定的账号及密码 |
+| disconnect / remove | id | 取消连接及待执行的重试。disconnect 保留登录设置，remove 删除对应凭据和配置 |
+| forget | id 必填 | 停止该监控并删除密码及自动连接设置 |
+| forget_all | 不传 id | 清除本列表所有已保存密码并断开相关监控，不影响仅内存连接或密钥 |
+
+`save` 省略或为空时仅内存，Windows 密码方式可选 `session` 或 `local`（最多 2560 字节）。`auto=on` 仅支持保存密码、复用密码或密钥，默认关闭。`retry=off` 关闭首次成功采样后的断线重连。例 `action=connect&id=demo&method=saved&auto=on`。有已保存密码时须先忘记才能换账号或认证方式。
+
+保存操作在首次有效采样后执行。节点 loginError 报告保存或清理失败。credential_missing 表示未找到对应凭据，vault_failed 表示系统凭据操作不可用，均不会降级使用其他认证方式。
 
 成功返回 200 且 error 为空，连接结果通过节点 status 异步更新。参数、重复、忙碌等返回 400 及错误码。访问受限返回 403。没有远程命令参数。
 

@@ -182,20 +182,17 @@ func manageServers(w http.ResponseWriter, r *http.Request, live *service.Live) {
 		}
 	case "disconnect":
 		live.Disconnect(id)
+	case "forget", "forget_all":
+		all := f.Get("action") == "forget_all"
+		if all != (id == "") {
+			problem = "invalid"
+			break
+		}
+		problem = live.Forget(id)
 	case "connect":
-		password := f.Get("password")
-		if f.Get("method") == "password" && password == "" {
-			problem = "invalid"
-			break
-		}
-		if f.Get("method") == "key" {
-			password = ""
-		}
-		if f.Get("method") != "key" && f.Get("method") != "password" {
-			problem = "invalid"
-			break
-		}
-		problem = live.Connect(id, f.Get("user"), password)
+		problem = live.Login(id, f.Get("user"), f.Get("password"), service.LoginOptions{
+			Method: f.Get("method"), Save: f.Get("save"), Auto: f.Get("auto") == "on", NoRetry: f.Get("retry") == "off",
+		})
 	default:
 		problem = "invalid"
 	}
