@@ -27,7 +27,6 @@ type cardReport struct {
 	Processes *[]model.Process
 }
 type report struct {
-	Power    json.RawMessage
 	Probe    *model.ProbeStats
 	CPU, RAM *int
 	Source   string
@@ -45,7 +44,6 @@ func decode(data []byte, owner string) (model.Node, bool) {
 	if p := r.Probe; p != nil && p.Seconds >= 1 && p.Samples > 0 && p.CPU >= 0 && p.Peak > 0 && p.Mean >= 0 {
 		n.Probe = p
 	}
-	n.Power = decodePower(r.Power, time.Now().UnixMilli())
 	seen := map[int]bool{}
 	names := []string{}
 	for _, v := range r.GPUs {
@@ -76,38 +74,6 @@ func decode(data []byte, owner string) (model.Node, bool) {
 	}
 	n.Model = strings.Join(names, " / ")
 	return n, true
-}
-
-// Invalid optional telemetry must not interrupt monitoring or expose raw
-// firmware output. Convert relative sample age to the dashboard clock.
-func decodePower(raw json.RawMessage, now int64) *model.Power {
-	if len(raw) == 0 {
-		return nil
-	}
-	var p struct {
-		Source, Reason string
-		Watts          float64
-		AgeMs          *int64
-	}
-	failed := &model.Power{Reason: "failed"}
-	if json.Unmarshal(raw, &p) != nil {
-		return failed
-	}
-	switch p.Reason {
-	case "", "no_device", "permission", "no_tool", "inactive", "failed", "probing", "ambiguous":
-	default:
-		return failed
-	}
-	if p.Source == "" && p.Reason != "" {
-		return &model.Power{Reason: p.Reason}
-	}
-	if p.Source != "dcmi" && p.Source != "acpi" && p.Source != "hwmon" {
-		return failed
-	}
-	if p.Watts <= 0 || p.Watts >= 65535 || p.AgeMs == nil || *p.AgeMs < 0 || (p.Source == "dcmi" && p.Reason != "") {
-		return failed
-	}
-	return &model.Power{Source: p.Source, Watts: p.Watts, MeasuredAt: now - *p.AgeMs, Reason: p.Reason}
 }
 
 // Stream opens a single SSH session. No temp files, persistent daemon or remote listener.

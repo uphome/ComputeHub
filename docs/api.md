@@ -14,11 +14,9 @@ $null = Invoke-WebRequest "$root/" -SessionVariable localSession
 $frame = Invoke-RestMethod "$root/api/cluster" -WebSession $localSession
 $frame.mock
 $frame.summary
-$frame.nodes | Select-Object id, power, gpuWatts
+$frame.nodes[0].gpus | Select-Object index, watts
 (Invoke-RestMethod "$root/api/history?limit=60" -WebSession $localSession).Count
 ```
-
-功率通过现有快照返回。示例 `{"power":{"reason":"permission"},"gpuWatts":285.3}` 表示整机功率不可用，当前仅有显卡功率。没有新增管理接口。整机提醒值按服务器保存在当前浏览器 localStorage，模拟模式使用独立键。
 
 SSE 每条消息是完整快照。以 at 去重。断开后通过 EventSource 自动重连，客户端用 history 补回窗口。无增量补发或持久化保证。监控接口拒绝写请求。Mock 中所有帧均含 `"mock":true`，不得用于真实调度。
 

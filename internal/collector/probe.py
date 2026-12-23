@@ -2,9 +2,6 @@
 import csv
 import ctypes as c
 import functools
-import glob
-import re
-import threading
 import json
 import os
 import pwd
@@ -150,104 +147,6 @@ def smi():
         raise ValueError("incomplete device mapping")
 
 
-def parse_dcmi(text):
-    active = re.search(r"(?im)^\s*Power reading state is:\s*(?:active|activated)\s*$", text)
-    reading = re.search(r"(?im)^\s*Instantaneous power reading:\s*(\d+)\s+Watts\s*$", text)
-    if active and reading and 0 < int(reading[1]) < 65535:
-        return int(reading[1])
-
-
-def dcmi():
-    devices = [p for p in ("/dev/ipmi0", "/dev/ipmi/0", "/dev/ipmidev/0") if os.path.exists(p)]
-    if not devices:
-        return None, "no_device"
-    if not any(os.access(p, os.R_OK | os.W_OK) for p in devices):
-        return None, "permission"
-    tool = next((p for p in ("/usr/bin/ipmitool", "/usr/sbin/ipmitool") if os.access(p, os.X_OK)), None)
-    if not tool:
-        return None, "no_tool"
-    try:
-        raw = subprocess.check_output(
-            [tool, "-I", "open", "dcmi", "power", "reading"], timeout=3,
-            stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={"LC_ALL": "C"})
-        watts = parse_dcmi(raw.decode("ascii", "replace"))
-        return watts, "" if watts else "inactive"
-    except PermissionError:
-        return None, "permission"
-    except (OSError, subprocess.SubprocessError):
-        return None, "failed"
-
-
-def linux_meter(reason):
-    # Never infer chassis power from CPU packages, PSU ratings or arbitrary rails.
-    candidates = []
-    for hw in glob.glob("/sys/class/hwmon/hwmon*"):
-        try:
-            name = read(hw + "/name").strip()
-        except OSError:
-            continue
-        if name == "power_meter":
-            candidates.append(("acpi", hw + "/power1_average"))
-            continue
-        for label in glob.glob(hw + "/power*_label"):
-            try:
-                if read(label).strip().lower() not in ("system power", "total system power", "system input power"):
-                    continue
-                base = label[:-5]
-                candidates.append(("hwmon", base + ("input" if os.path.exists(base + "input") else "average")))
-            except OSError:
-                continue
-    if len(candidates) > 1:
-        return dict(reason="ambiguous")
-    if candidates:
-        source, path = candidates[0]
-        try:
-            watts = int(read(path)) / 1000000
-            if 0 < watts < 65535:
-                return dict(source=source, watts=round(watts, 1), reason=reason)
-        except PermissionError:
-            return dict(reason="permission")
-        except (OSError, ValueError):
-            pass
-        return dict(reason="failed")
-    return dict(reason=reason)
-
-
-def power_sensor():
-    # One background reader; a blocked firmware call cannot block the SSH heartbeat.
-    result = (0, dict(reason="probing"))
-    retry_dcmi = 0
-    failure = "failed"
-    stopped = threading.Event()
-
-    def run():
-        nonlocal result, retry_dcmi, failure
-        while not stopped.is_set():
-            try:
-                watts = None
-                if time.monotonic() >= retry_dcmi:
-                    watts, failure = dcmi()
-                    if not watts:
-                        retry_dcmi = time.monotonic() + (60 if failure in ("inactive", "failed") else 300)
-                value = dict(source="dcmi", watts=watts) if watts else linux_meter(failure)
-            except Exception:
-                value = dict(reason="failed")
-            result = (time.monotonic(), value)
-            stopped.wait(10 if "watts" in value else 60)
-
-    def snapshot():
-        at, value = result
-        if "watts" in value:
-            return dict(value, ageMs=int((time.monotonic() - at) * 1000))
-        return value
-
-    try:
-        threading.Thread(target=run, daemon=True).start()
-    except RuntimeError:
-        result = (0, dict(reason="failed"))
-    return snapshot, stopped
-
-
 def measure():
     # Linux CPU includes completed nvidia-smi children. RSS is the probe only.
     import resource
@@ -279,7 +178,6 @@ def measure():
 
 
 def main():
-    power, stopped = power_sensor()
     last = cpu()
     try:
         sample = nvml()
@@ -311,7 +209,7 @@ def main():
         current = cpu()
         load = 1 - (current[1] - last[1]) / max(1, current[0] - last[0])
         last = current
-        frame = dict(power=power(), cpu=round(100 * load), ram=ram(), gpus=cards,
+        frame = dict(cpu=round(100 * load), ram=ram(), gpus=cards,
                      source="smi" if sample is smi else "nvml")
         if report:
             try:
@@ -323,7 +221,7 @@ def main():
             except Exception:
                 report = None
         print(json.dumps(frame), flush=True)
-    stopped.set()
+
 
 
 if __name__ == "__main__":

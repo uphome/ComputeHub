@@ -144,53 +144,12 @@
 }
 .serverRow {
   display: grid;
-  grid-template-columns: 1.1fr 1.2fr minmax(202px, 2.5fr) 118px 1fr 1fr 15px;
+  grid-template-columns: 1.15fr 1.15fr minmax(315px, 3fr) 1fr 1fr 15px;
   align-items: center;
   min-height: 47px;
   padding: 0 20px;
   gap: 14px;
   font-size: 13px;
-}
-.power-cell {
-  display: grid;
-  gap: 1px;
-  padding-block: 6px;
-  font-size: 13px;
-}
-.power-cell b { color: #166c65; }
-.power-cell small { font-size: 12px; }
-.power-summary {
-  margin: -5px 2px 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-.power-panel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 36px;
-  padding: 15px 20px;
-}
-.power-panel b {
-  display: block;
-  font-size: 18px;
-}
-.power-panel label {
-  color: var(--muted);
-  font-size: 13px;
-  margin-left: auto;
-}
-.power-panel input {
-  width: 100px;
-  margin-left: 6px;
-}
-.power-note { flex-basis: 100%; }
-.power-high { background: #fff3ed; border-color: #f7b698; }
-.power-high b, .power-high small { color: #ae3617; }
-.power-cell.power-high { border-radius: 6px; padding-inline: 5px; }
-@media (max-width: 740px) {
-  .power-panel { gap: 12px 18px; padding: 14px; }
-  .power-panel label { margin-left: 0; }
 }
 .serverRow:not(.labels) {
   border-top: 1px solid #edf1f6;
@@ -228,9 +187,22 @@
   padding: 6px 0;
 }
 .tile {
-  width: clamp(26px, 2.35vw, 36px);
-  height: 26px;
+  width: clamp(37px, 3vw, 46px);
+  height: 40px;
+  align-content: center;
+  line-height: 1.2;
+  gap: 3px;
   transition: filter 0.18s;
+}
+.tile small {
+  color: inherit;
+  font-size: 11px;
+  font-weight: 500;
+}
+.gpu-watts {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475d78;
 }
 .tile:hover {
   filter: saturate(1.65);
@@ -418,8 +390,9 @@
     min-width: 820px;
   }
   .tile {
-    width: 26px;
+    width: 36px;
   }
+  .tiles { gap: 3px; }
   .serverRow {
     gap: 8px;
   }

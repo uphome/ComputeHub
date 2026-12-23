@@ -14,44 +14,6 @@ probe = runpy.run_path(str(Path(__file__).with_name('probe.py')))['main'].__glob
 
 
 class TestProbe(unittest.TestCase):
-    def setUp(self):
-        self.fake = patch.dict(probe, power_sensor=lambda: (lambda: {}, types.SimpleNamespace(set=lambda: None)))
-        self.fake.start()
-        self.addCleanup(self.fake.stop)
-
-    def test_dcmi(self):
-        parse = probe['parse_dcmi']
-        sample = "Instantaneous power reading:  931 Watts\nMaximum during sampling period: 1100 Watts\nPower reading state is: active\n"
-        self.assertEqual(parse(sample), 931)
-        self.assertEqual(parse(sample.replace("active", "activated")), 931)
-        self.assertIsNone(parse(sample.replace("active", "deactivated")))
-        for a, b in [('active', 'not active'), ('931', '0'), ('931', '65535'),
-                     ('Watts', 'mW'), ('Instantaneous', 'Average')]:
-            self.assertIsNone(parse(sample.replace(a, b)))
-
-    def test_dcmi_command(self):
-        os = probe['os']
-        sample = b'Instantaneous power reading: 512 Watts\nPower reading state is: activated\n'
-        with patch.object(os.path, 'exists', return_value=True), patch.object(os, 'access', return_value=False), \
-                patch.object(probe['subprocess'], 'check_output') as cmd:
-            self.assertEqual(probe['dcmi'](), (None, 'permission'))
-            cmd.assert_not_called()
-        with patch.object(os.path, 'exists', return_value=True), patch.object(os, 'access', return_value=True), \
-                patch.object(probe['subprocess'], 'check_output', return_value=sample) as cmd:
-            self.assertEqual(probe['dcmi'](), (512, ''))
-            self.assertEqual(cmd.call_args[0][0], ['/usr/bin/ipmitool', '-I', 'open', 'dcmi', 'power', 'reading'])
-            self.assertEqual(cmd.call_args[1]['timeout'], 3)
-
-    def test_meter(self):
-        meter = probe['linux_meter']
-        with patch.object(probe['glob'], 'glob', return_value=['node']), patch.dict(
-                probe, read=lambda p: 'power_meter' if p.endswith('name') else '432500000'):
-            self.assertEqual(meter('no_tool'), dict(source='acpi', watts=432.5, reason='no_tool'))
-        with patch.object(probe['glob'], 'glob', return_value=['a','b']), patch.dict(probe, read=lambda _: 'power_meter'):
-            self.assertEqual(meter('no_device'), dict(reason='ambiguous'))
-        with patch.object(probe['glob'], 'glob', return_value=['node']), patch.dict(probe, read=lambda _: 'cpu'):
-            self.assertEqual(meter('permission'), dict(reason='permission'))
-
     def test_gpu_power(self):
         self.assertIsNone(probe['gpu_watts']('N/A'))
         self.assertIsNone(probe['gpu_watts']('NaN'))
@@ -61,6 +23,15 @@ class TestProbe(unittest.TestCase):
             rows = list(probe['smi']())
             self.assertEqual(rows[0][-2], 72.4)
             self.assertIsNone(rows[1][-2])
+
+    def test_smi_without_power_support(self):
+        failure = probe['subprocess'].CalledProcessError(1, 'nvidia-smi')
+        row = b'0, A, A100, 10, 1000, 40000\n'
+        with patch.dict(probe, smi_power=True), patch.object(probe['subprocess'], 'check_output',
+                side_effect=[b'', failure, row, b'', row]) as query:
+            for _ in range(2):
+                self.assertIsNone(list(probe['smi']())[0][-2])
+            self.assertNotIn('power.draw', query.call_args[0][0][1])
 
     def test_measurement(self):
         # Simulate the whole time window without a GPU or a real clock.
@@ -132,6 +103,8 @@ class TestProbe(unittest.TestCase):
         self.assertEqual(frame['cpu'], 75)
         self.assertEqual(frame['source'], 'smi')
         self.assertEqual(frame['gpus'][0]['usedMiB'], 400)
+        self.assertEqual(frame['gpus'][0]['watts'], 120)
+        self.assertNotIn('power', frame)
 
 
 if __name__ == '__main__':

@@ -1,5 +1,5 @@
 import { icon, esc, bar, gib, duration, spark } from './charts.js';
-import { powerPanel } from './power.js';
+import { gpuPower } from './power.js';
 import { reason } from './servers.js';
 import { states } from './overview.js';
 function processList(g, owner) {
@@ -30,7 +30,7 @@ function gpuCard(g, n, history) {
     .filter(Number.isFinite);
   const avg = data.reduce((a, b) => a + b, 0) / Math.max(1, data.length);
   return `<article class="panel card ${g.user && g.user === owner ? 'mine' : ''}">
- <div class="between"><div class="row"><h3>GPU ${g.index}</h3>${g.watts ? `<small>${g.watts} W</small>` : ''}</div><span class="chip ${g.state}">${states[g.state]}</span></div>
+ <div class="between"><div class="row"><h3>GPU ${g.index}</h3><small class="gpu-watts" title="显卡功率">${gpuPower(g)}</small></div><span class="chip ${g.state}">${states[g.state]}</span></div>
  <div class="between"><strong>${g.util}%</strong><small>近 1 分钟平均 ${avg.toFixed(1)}%</small></div>
  ${spark(data, 'gpu' + g.index, colors[g.state])}
  <div class="between"><span>可用 ${gib(g.totalMiB - g.usedMiB)} GiB</span><small>已用 ${gib(g.usedMiB)} / ${gib(g.totalMiB)} GiB</small></div>
@@ -48,6 +48,5 @@ export function details(history, id) {
     (a, b) => Number(b.state === 'free') - Number(a.state === 'free') || a.index - b.index,
   );
   return `<div class="between">${back}<span class="muted">${n.sampledAt ? n.source.toUpperCase() + ' · ' + new Date(n.sampledAt).toLocaleTimeString('zh-CN') + '　' : ''}${esc(n.model)} × ${n.count}　 CPU ${n.cpu}%　 内存 ${n.ram}%</span></div>
- ${powerPanel(n, history)}
  <div class="cards">${sorted.map((g) => gpuCard(g, n, history)).join('')}</div>`;
 }

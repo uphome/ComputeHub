@@ -65,7 +65,7 @@ function loginInfo(n) {
 }
 
 export function servers(s) {
-  if (s.mock) return matrix(s.nodes, true, true);
+  if (s.mock) return matrix(s.nodes, true);
   return `<section class="panel manage">
  <div class="section"><h2>SSH 连接 <small>${s.summary.online} / ${s.nodes.length} 在线</small></h2>
  <div class="row">${s.nodes.some(hasPassword) ? action('forget_all', '清除全部密码') : ''}${action('discover', '导入 SSH 配置')}${action('add', '＋ 添加服务器', '', 'primary')}</div></div>

@@ -23,7 +23,7 @@ args = ["--mcp"]
 ```
 
 - at 为本机快照毫秒时间，mock 必须为 false，summary 同网页。nodes 按配置列出 id 和 status，别名可能本身就是地址。离线、过期或未认证的节点没有可用卡数据。
-- 在线节点可含 power 和 gpuWatts，例如 `{"power":{"source":"dcmi","watts":690,"measuredAt":1797541199000},"gpuWatts":390.2}`。只有 dcmi 表示整机功率。禁止把 gpuWatts 或范围未核实的电表值当作整机指标。summary.metered 为覆盖台数，缺少任何节点时省略 summary.systemWatts。旧 MCP 二进制可能丢弃新字段，请同步更新。
+- gpus 中的 watts 是可选单卡功率（W），例如 `{"index":2,"watts":145.7}`。缺失时功率未知。旧客户端可能忽略该字段。
 - 在线节点包含 model、sampledAt、ageMs、maxAgeMs、cpuPct、ramPct 和 gpus。卡包含 index、state、utilPct、totalMiB、freeMiB、processCount，按需包含 mine 和 idleSeconds。
 - retry_wait 与 reconnecting 都表示离线。MCP 仅返回此类节点的 id 和 status，不包含上次读数或重试详情。
 - last60s 和 last300s 提供 meanPct、peakPct 和 samples。按实际采样时间去重，遇到断线状态停止回溯。新连接可能只覆盖窗口的一部分。先看样本数和峰值，再判断是否持续空闲。shared 仅表示观测负载较低。无法获取预约或权限，请勿自动调度。

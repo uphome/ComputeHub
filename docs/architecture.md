@@ -35,9 +35,7 @@ internal/connection 负责发现、本机配置与 SSH 传输。internal/service
 
 真实看板启动时仅对已授权配置执行自动连接。service 管理凭据的生命周期，Windows 使用系统凭据管理器，其他平台默认仅内存。Mock 和 MCP 均不启动连接。详见 [ADR 0006](decisions/0006-login.md)。
 
-## 功率传感器
-
-SSH 探针通过单独的后台线程读取 DCMI 或 Linux 电表。GPU 功率复用原有 NVML 或 nvidia-smi 查询。缺值、过期和覆盖率策略见 [ADR 0007](decisions/0007-power.md)。
+单卡功率随现有 GPU 样本返回，不启动独立轮询。详见 [ADR 0008](decisions/0008-gpu-watts.md)。
 
 ## 扩展演练
 

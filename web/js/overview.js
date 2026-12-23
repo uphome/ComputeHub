@@ -1,5 +1,5 @@
 import { icon, esc, bar, gib, duration, spark, trends } from './charts.js';
-import { powerCell } from './power.js';
+import { gpuPower } from './power.js';
 export const states = { free: '空闲', shared: '可共享', busy: '忙碌', unknown: '未知' };
 const legend = Object.entries({ ...states, unknown: '离线' })
   .map(([k, v]) => `<span class="legend ${k}">${v}</span>`)
@@ -53,12 +53,12 @@ function metrics(history) {
 function gauge(v) {
   return `<div class="gauge">${bar(v, v >= 80 ? '#eea039' : '#5789f9')}${v}%</div>`;
 }
-export function matrix(nodes, full = false, mock = false) {
+export function matrix(nodes, full = false) {
   return `<section class="panel matrix">
  <div class="section"><h2>服务器概览</h2><div class="row key">${legend}</div>
  ${full ? '' : '<a href="#servers" class="link">全部服务器' + icon('arrow') + '</a>'}</div>
  <div class="scroll"><div class="table">
- <div class="serverRow labels"><span>服务器</span><span>GPU 型号</span><span>GPU 分布 <small>按编号</small></span><span>功率</span><span>CPU</span><span>内存</span><span></span></div>
+ <div class="serverRow labels"><span>服务器</span><span>GPU 型号</span><span>GPU 分布 <small>编号 / 功率</small></span><span>CPU</span><span>内存</span><span></span></div>
  ${nodes
    .map(
      (n) => `<a class="serverRow ${n.online ? '' : 'offline'}" href="#node/${encodeURIComponent(n.id)}">
@@ -69,12 +69,11 @@ export function matrix(nodes, full = false, mock = false) {
    (_, i) => {
      const g = n.gpus[i];
      const hint = g
-       ? `GPU ${g.index} · ${states[g.state]} · ${g.util}% · 可用 ${gib(g.totalMiB - g.usedMiB)} GiB`
+       ? `GPU ${g.index} · ${states[g.state]} · ${g.util}% · 功率 ${gpuPower(g)} · 可用 ${gib(g.totalMiB - g.usedMiB)} GiB`
        : '离线';
-     return `<span class="tile ${g?.state || 'unknown'}" title="${hint}">${g?.index ?? i}</span>`;
+     return `<span class="tile ${g?.state || 'unknown'}" title="${hint}"><span>${g?.index ?? i}</span><small>${gpuPower(g, true)}</small></span>`;
    },
  ).join('')}</div>
- ${powerCell(n, mock)}
  ${n.online ? gauge(n.cpu) + gauge(n.ram) : '<span>—</span><span>—</span>'}
  ${icon('chevron')}</a>`,
    )
@@ -106,8 +105,7 @@ export function overview(history, windowSize) {
   const { nodes } = history.at(-1);
   return (
     metrics(history) +
-    matrix(nodes, false, history.at(-1).mock) +
-    `<div class="power-summary">整机功率覆盖 ${history.at(-1).summary.metered} / ${nodes.length} 台 · ${history.at(-1).summary.systemWatts ? '整机合计 ' + history.at(-1).summary.systemWatts + ' W' : '数据不全，暂不汇总'} · GPU 功率单独显示</div>` +
+    matrix(nodes) +
     `<div class="bottom">${trends(history, windowSize)}${available(nodes)}</div>`
   );
 }

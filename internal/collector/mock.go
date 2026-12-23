@@ -68,17 +68,6 @@ func (m Mock) Sample(at time.Time) model.Snapshot {
 				g.Watts = float64(26 + 3*g.Util)
 				n.GPUs = append(n.GPUs, g)
 			}
-			watts := float64(155 + n.CPU*2)
-			for _, g := range n.GPUs {
-				watts += g.Watts
-			}
-			n.Power = &model.Power{Source: "dcmi", Watts: watts, MeasuredAt: s.At}
-			if i == 2 {
-				n.Power = &model.Power{Source: "acpi", Watts: watts, MeasuredAt: s.At, Reason: "no_tool"}
-			}
-			if i == 3 {
-				n.Power = &model.Power{Reason: "permission"}
-			}
 		}
 		s.Nodes = append(s.Nodes, n)
 	}
