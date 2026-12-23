@@ -196,8 +196,7 @@
   outline: 1px solid var(--key);
 }
 .serverRow .icon,
-.choice > .icon,
-.task .icon {
+.choice > .icon {
   width: 15px;
   color: #94a3b8;
 }
@@ -356,13 +355,6 @@
 .card .bar {
   margin: 8px 0 13px;
 }
-.task {
-  display: grid;
-  grid-template-columns: 1fr 1.3fr 1fr 1fr 1.2fr 20px;
-  padding: 19px;
-  gap: 12px;
-  border-top: 1px solid var(--line);
-}
 .info .between {
   min-height: 58px;
   border-bottom: 1px solid var(--line);
@@ -398,9 +390,6 @@
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-  }
-  .task {
-    grid-template-columns: 1fr 1fr;
   }
   .key {
     margin-left: 0;

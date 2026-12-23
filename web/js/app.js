@@ -2,7 +2,8 @@ import { guide, generateOrCopy, selectClient } from './mcp.js';
 import { icon, time } from './charts.js';
 import { servers, manage } from './servers.js';
 import { overview } from './overview.js';
-import { details, tasks } from './details.js';
+import { details } from './details.js';
+import { myTasks, tasks } from './tasks.js';
 import { serviceControls } from './management.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +29,7 @@ let history = [],
   windowSize = 60;
 let cadence = Number(localStorage.getItem('view-seconds')) || 1;
 const content = $('content');
+const folded = new Set();
 
 // Keep focus, scroll offsets and in-progress pointer events between samples.
 function patch(el, next) {
@@ -85,11 +87,8 @@ function render() {
   $('title').textContent = label;
   document.title = label + ' · ComputeHub';
   $('clock').textContent = '更新于 ' + time(s.at);
-  $('mine').textContent = s.nodes.flatMap((n) =>
-    n.gpus
-      .flatMap((g) => (g.processes?.length ? g.processes : [g]))
-      .filter((g) => g.user && g.user === (n.owner || s.owner)),
-  ).length;
+  const mine = myTasks(s);
+  $('mine').textContent = mine.count;
   for (const a of $('nav').querySelectorAll('a')) a.classList.toggle('active', a.hash === '#' + page);
   const view = document.createElement('div');
   view.id = 'content';
@@ -99,7 +98,7 @@ function render() {
       : page === 'servers'
         ? servers(s)
         : page === 'tasks'
-          ? tasks(s)
+          ? tasks(mine, folded)
           : page === 'settings'
             ? settings(s)
             : !s.mock && !s.summary.online
@@ -172,6 +171,20 @@ $('refresh').onclick = async () => {
   setTimeout(() => $('refresh').classList.remove('spin'), 550);
 };
 content.addEventListener('click', (e) => {
+  const toggle = e.target.closest('[data-task-group]');
+  if (toggle) {
+    const id = toggle.dataset.taskGroup;
+    if (id) {
+      if (folded.has(id)) folded.delete(id);
+      else folded.add(id);
+    } else {
+      const ids = myTasks(history.at(-1)).groups.map((g) => g.node.id);
+      if (ids.every((key) => folded.has(key))) folded.clear();
+      else ids.forEach((key) => folded.add(key));
+    }
+    render();
+    return;
+  }
   if (e.target.closest('[data-mcp]')) return generateOrCopy(render);
   const button = e.target.closest('[data-cmd]');
   if (button) {

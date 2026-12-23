@@ -49,15 +49,3 @@ export function details(history, id) {
   return `<div class="between">${back}<span class="muted">${n.sampledAt ? n.source.toUpperCase() + ' · ' + new Date(n.sampledAt).toLocaleTimeString('zh-CN') + '　' : ''}${esc(n.model)} × ${n.count}　 CPU ${n.cpu}%　 内存 ${n.ram}%</span></div>
  <div class="cards">${sorted.map((g) => gpuCard(g, n, history)).join('')}</div>`;
 }
-export function tasks(s) {
-  const rows = s.nodes.flatMap((n) =>
-    n.gpus
-      .flatMap((g) => (g.processes?.length ? g.processes.map((pr) => ({ ...g, ...pr })) : [g]))
-      .filter((g) => g.user && g.user === (n.owner || s.owner))
-      .map(
-        (g) => `<a class="task" href="#node/${encodeURIComponent(n.id)}">
- <strong>${esc(g.task)}</strong><span>${esc(n.id)} · GPU ${g.index}</span><span>利用率 ${g.util}%</span><span>整卡 ${gib(g.usedMiB)} GiB</span><span>已运行 ${duration(g.seconds)}</span>${icon('chevron')}</a>`,
-      ),
-  );
-  return `<div class="panel"><div class="section"><h2>我的 GPU 进程</h2><small>按占用的 GPU 分列 · ${rows.length} 条</small></div>${rows.join('') || '<p>暂无进程</p>'}</div>`;
-}
