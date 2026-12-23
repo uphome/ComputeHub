@@ -7,6 +7,10 @@
 - 手动断开保留已保存的密码。移除、忘记或清除时会删除相应凭据。清除只处理当前服务器列表，直接删除配置、回滚旧版或更改配置文件可能留下孤立条目。卸载或降级前请先清除。必要时在 Windows 凭据管理器检查 `ComputeHub/SSH/v1/` 条目。注销后若显示凭据过期，请先忘记再登录。
 - 参见 [Microsoft 对 CREDENTIALW 和 Persist 的说明](https://learn.microsoft.com/en-us/windows/win32/api/wincred/ns-wincred-credentialw)。
 
+## 功率读取
+
+探针只访问本机 hwmon 及在既有权限内使用固定路径的 ipmitool（open 接口，dcmi power reading），不会提权、加载模块、修改功率上限、连接管理网或写入 BMC。仅返回白名单来源、瓦数、时间与错误码。IPMI 设备权限可能涵盖其他管理操作，不建议为了监控开放设备权限。提醒值由浏览器按节点名本地保存，清空输入可删除。
+
 ## 本机信任模型
 
 面向单用户可信电脑。固定监听 IPv4 回环，使用严格 Host、同源请求检查、HttpOnly 会话 Cookie、禁止跨站嵌入和表单大小限制。会话用于浏览器隔离，本机其他进程仍可访问根页面建立自己的会话。请勿在多人共用主机上部署或转发到公网。页面到服务之间是本机 HTTP，服务到远端使用 SSH。

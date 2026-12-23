@@ -1,5 +1,7 @@
 # 数据模型 v0.3
 
+功率示例 `{"power":{"source":"dcmi","watts":832,"measuredAt":1797541199000},"gpuWatts":530.2}`。measuredAt 为本机接收时间减去探针报告的读数年龄（毫秒）。dcmi 表示管理控制器报告的整机读数。acpi、hwmon 只作范围待核对的电表值，reason 表示 DCMI 不可用的原因。功率超过 30 秒失效，离线即删除。reason 可为 probing、no_device、no_tool、permission、inactive、ambiguous、failed 或 stale。禁止把缺值替换为零。
+
 字段定义见 [model.go](../internal/model/model.go)，判定见 [summary.go](../internal/service/summary.go)。
 
 | 对象 | JSON 字段 | 含义 |
@@ -9,6 +11,10 @@
 | Node | id, model, count | 稳定节点标识、卡型号、配置卡数 |
 | Node | login, autoConnect, noRetry, canSave, loginError | 可选登录方式（session、local、key）、启动连接、禁用重连、支持保存、保存错误。只供看板，密码和引用不进入快照 |
 | Node | online, cpu, ram, gpus | 在线状态、CPU 和内存百分比、卡列表。离线时忽略 cpu 和 ram，卡列表为空 |
+| Node | power | 可选的功率读数。source、watts、measuredAt 和 reason 见下文 |
+| Node | gpuWatts | 只有全部已检测 GPU 都有有效读数时返回显卡合计，单位 W |
+| GPU | watts | 单卡功率，单位 W，缺值省略 |
+| Summary | metered, systemWatts | 有效 DCMI 节点数、所有已配置节点均有有效 DCMI 时的合计功率（W） |
 | GPU | index, util | 节点内稳定编号、利用率百分比 |
 | GPU | usedMiB, totalMiB | 显存整数 MiB，界面按 1024 MiB 换算为 1 GiB |
 | GPU | user, task, seconds | 可选的单一占用者、任务名及持续秒数，空闲卡为连续空闲秒数 |

@@ -4,6 +4,8 @@
 
 ComputeHub monitors NVIDIA GPUs across Linux servers over SSH. Check utilization and available memory in a local dashboard, or ask Codex to find a GPU from any project using one read-only MCP tool.
 
+**Power monitoring** uses existing SSH permissions to query local IPMI DCMI through ipmitool. GPU draw and unverified Linux meters are displayed separately. The dashboard shows system totals only with full coverage. Per-host thresholds are visual reminders in the current browser. Sampling may miss short spikes and cannot protect a shared circuit.
+
 > Find two idle GPUs on the same server with at least 48 GiB free on each. Prefer low utilization over the past five minutes. Give me the host and GPU indices.
 
 The dashboard and all MCP clients share five minutes of samples in memory. Each server needs just one SSH connection, even when several projects query it at once.

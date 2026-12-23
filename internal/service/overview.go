@@ -16,15 +16,17 @@ type Overview struct {
 	Nodes   []NodeView    `json:"nodes"`
 }
 type NodeView struct {
-	ID        string     `json:"id"`
-	Status    string     `json:"status"`
-	Model     string     `json:"model,omitempty"`
-	SampledAt int64      `json:"sampledAt,omitempty"`
-	MaxAge    int64      `json:"maxAgeMs,omitempty"`
-	Age       int64      `json:"ageMs,omitempty"`
-	CPU       *int       `json:"cpuPct,omitempty"`
-	RAM       *int       `json:"ramPct,omitempty"`
-	GPUs      []CardView `json:"gpus,omitempty"`
+	Power     *model.Power `json:"power,omitempty"`
+	GPUWatts  float64      `json:"gpuWatts,omitempty"`
+	ID        string       `json:"id"`
+	Status    string       `json:"status"`
+	Model     string       `json:"model,omitempty"`
+	SampledAt int64        `json:"sampledAt,omitempty"`
+	MaxAge    int64        `json:"maxAgeMs,omitempty"`
+	Age       int64        `json:"ageMs,omitempty"`
+	CPU       *int         `json:"cpuPct,omitempty"`
+	RAM       *int         `json:"ramPct,omitempty"`
+	GPUs      []CardView   `json:"gpus,omitempty"`
 }
 type CardView struct {
 	Index     int    `json:"index"`
@@ -60,6 +62,9 @@ func (o Overview) Fresh(now int64) bool {
 		return false
 	}
 	for _, n := range o.Nodes {
+		if n.Power != nil && freshPower(n.Power, now) != n.Power {
+			return false
+		}
 		if n.Status == "online" && (n.SampledAt <= 0 || n.SampledAt > now+1000 || now-n.SampledAt > n.MaxAge) {
 			return false
 		}
@@ -83,6 +88,7 @@ func OverviewFrom(history []model.Snapshot, now time.Time) (Overview, error) {
 	byID := map[string]map[int]*CardView{}
 	for i := range latest.Nodes {
 		n := &latest.Nodes[i]
+		n.Power = freshPower(n.Power, now.UnixMilli())
 		age := now.UnixMilli() - n.SampledAt
 		if n.Online && (n.Status != "online" || n.SampledAt <= 0 || age > expiry(n.Source) || age < -1000) {
 			n.Online = false
@@ -97,6 +103,7 @@ func OverviewFrom(history []model.Snapshot, now time.Time) (Overview, error) {
 		v := NodeView{ID: n.ID, Status: n.Status}
 		if n.Online {
 			v.Model = n.Model
+			v.Power, v.GPUWatts = n.Power, n.GPUWatts
 			v.CPU = &n.CPU
 			v.RAM = &n.RAM
 			v.SampledAt = n.SampledAt

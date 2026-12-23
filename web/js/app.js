@@ -4,6 +4,7 @@ import { servers, manage } from './servers.js';
 import { overview } from './overview.js';
 import { details } from './details.js';
 import { myTasks, tasks } from './tasks.js';
+import { changeLimit } from './power.js';
 import { serviceControls } from './management.js';
 
 const $ = (id) => document.getElementById(id);
@@ -211,6 +212,15 @@ content.addEventListener('click', (e) => {
   }
 });
 content.addEventListener('change', (e) => {
+  if (e.target.hasAttribute('data-power-limit')) {
+    const s = history.at(-1);
+    const n = s.nodes.find((v) => location.hash === '#node/' + encodeURIComponent(v.id));
+    if (n && e.target.validity.valid) {
+      changeLimit(n, s.mock, e.target);
+      render();
+    }
+    return;
+  }
   if (e.target.id === 'mcpClient') return selectClient(e.target.value, render);
   if (e.target.id === 'interval') {
     cadence = Number(e.target.value);
