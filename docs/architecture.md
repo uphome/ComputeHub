@@ -4,7 +4,7 @@
 
 ```text
 cmd/computehub 组装
-    service.Live 或 collector.Mock → service.Prepare → store.History.Add
+    service.Live 或 collector.Mock → service.Prepare → alerts.Observe → store.History.Add
                                                    ├─ Watch → GET /api/cluster
                                                    ├─ Watch → GET /api/events → 网页
                                                    └─ Recent → GET /api/history
@@ -17,6 +17,7 @@ web.Assets → HTTP 静态资源
 | internal/model | 共享结构与 JSON 名称 | 添加温度字段，明确缺值 |
 | internal/collector | 数据源和演示场景 | 加一台模拟节点 |
 | internal/service | 状态、有效性和集群汇总 | 更改可共享规则 |
+| internal/alerts | 订阅、事件判定、内存记录和本机桌面通知 | 新增异常判定 |
 | internal/store | 内存环形缓存和订阅通知 | 调整查询窗口 |
 | internal/api | 输入校验、响应编码、SSE 生命周期 | 添加只读查询 |
 | web | 嵌入资源、路由和展示 | app 管交互，overview 管矩阵，details 管卡片，charts 管绘图 |
@@ -36,6 +37,10 @@ internal/connection 负责发现、本机配置与 SSH 传输。internal/service
 真实看板启动时仅对已授权配置执行自动连接。service 管理凭据的生命周期，Windows 使用系统凭据管理器，其他平台默认仅内存。Mock 和 MCP 均不启动连接。详见 [ADR 0006](decisions/0006-login.md)。
 
 单卡功率随现有 GPU 样本返回，不启动独立轮询。详见 [ADR 0008](decisions/0008-gpu-watts.md)。
+
+## 订阅通知
+
+按秒发布前，alerts.Center 只对已订阅的卡观察新采样。写入时只更新内存，Windows 提交由单独的有界队列处理。配置由管理接口单独落盘。网页通过快照版本号获取通知，关闭网页仍继续工作。详见 [ADR 0009](decisions/0009-alerts.md)。
 
 ## 扩展演练
 

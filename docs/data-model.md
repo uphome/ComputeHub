@@ -5,10 +5,13 @@
 | 对象 | JSON 字段 | 含义 |
 |---|---|---|
 | Snapshot | at, mock, owner | Unix 毫秒、演示标记、当前演示用户名 |
+| Snapshot | alertsVersion | 本进程内通知及设置版本。旧帧中可省略 |
 | Snapshot | nodes, summary | 节点数组、同一帧的汇总 |
 | Node | id, model, count | 稳定节点标识、卡型号、配置卡数 |
 | Node | login, autoConnect, noRetry, canSave, loginError | 可选登录方式（session、local、key）、启动连接、禁用重连、支持保存、保存错误。只供看板，密码和引用不进入快照 |
 | Node | online, cpu, ram, gpus | 在线状态、CPU 和内存百分比、卡列表。离线时忽略 cpu 和 ram，卡列表为空 |
+| GPU | temperatureC | 可选 GPU 温度，1–150 的整数，单位 °C |
+| GPU | eccUncorrected | 可选的驱动易失性不可纠正 ECC 总数，0 为有效读数，缺失表示未知 |
 | GPU | watts | 可选单卡功率，单位 W。无有效读数时省略 |
 | GPU | index, util | 节点内稳定编号、利用率百分比 |
 | GPU | usedMiB, totalMiB | 显存整数 MiB，界面按 1024 MiB 换算为 1 GiB |

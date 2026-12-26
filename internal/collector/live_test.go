@@ -5,6 +5,23 @@ import (
 	"testing"
 )
 
+func TestOptionalSensors(t *testing.T) {
+	for _, tc := range []struct {
+		fields string
+		temp   int
+		hasECC bool
+	}{
+		{`"temperatureC":61,"eccUncorrected":0`, 61, true},
+		{`"temperatureC":"N/A","eccUncorrected":null`, 0, false},
+		{`"temperatureC":200,"eccUncorrected":-1`, 0, false},
+	} {
+		n, ok := decode([]byte(`{"source":"smi","cpu":10,"ram":22,"gpus":[{"index":0,"name":"A","util":20,"usedMiB":10,"totalMiB":2048,"processes":[],`+tc.fields+`}]}`), "me")
+		if !ok || n.GPUs[0].Temperature != tc.temp || (n.GPUs[0].ECC != nil) != tc.hasECC {
+			t.Errorf("bad health decode %s", tc.fields)
+		}
+	}
+}
+
 func TestCardWatts(t *testing.T) {
 	for raw, want := range map[string]float64{"": 0, ",\"watts\":null": 0, ",\"watts\":\"N/A\"": 0, ",\"watts\":-1": 0, ",\"watts\":6000": 0, ",\"watts\":284.9": 284.9} {
 		n, ok := decode([]byte(`{"source":"smi","cpu":10,"ram":22,"gpus":[{"index":0,"name":"A","util":20,"usedMiB":10,"totalMiB":2048,"processes":[]`+raw+`}]}`), "me")

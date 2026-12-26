@@ -1,7 +1,9 @@
 package api
 
 import (
+	"computehub/internal/alerts"
 	"computehub/internal/connection"
+	"computehub/internal/model"
 	"computehub/internal/service"
 	"computehub/internal/store"
 	"crypto/rand"
@@ -18,12 +20,19 @@ import (
 
 // Full snapshots require a browser session. Management also needs desktop approval.
 // The local OS account/machine is trusted. No CORS support.
-func Dashboard(h *store.History, live *service.Live, addr string, commands chan<- string) http.Handler {
-	return liveHandler(h, live, addr, confirmManagement, commands)
+func Dashboard(h *store.History, live *service.Live, addr string, commands chan<- string, inbox *alerts.Center) http.Handler {
+	return liveHandler(h, live, addr, confirmManagement, commands, inbox)
 }
-func liveHandler(h *store.History, live *service.Live, addr string, confirm func(string) bool, commands chan<- string) http.Handler {
+func liveHandler(h *store.History, live *service.Live, addr string, confirm func(string) bool, commands chan<- string, centers ...*alerts.Center) http.Handler {
+	var inbox *alerts.Center
+	if len(centers) > 0 {
+		inbox = centers[0]
+	}
 	initial, _ := h.Watch()
 	mock := initial.Mock
+	if mock && inbox != nil && !inbox.Demo() {
+		inbox = alerts.New("")
+	}
 	instance := rand.Text()
 	var stopping atomic.Bool
 	view := New(h)
@@ -46,8 +55,8 @@ func liveHandler(h *store.History, live *service.Live, addr string, confirm func
 		if r.Method == "HEAD" && r.URL.Path == "/" {
 			w.Header().Set("X-ComputeHub-Instance", instance)
 		}
-		// A demo can only manage its own lifecycle, never SSH, MCP or the real cache.
-		if mock && r.URL.Path != "/manage/unlock" && r.URL.Path != "/manage/service" {
+		// Demo notifications are in-memory only and never reach the desktop.
+		if mock && r.URL.Path != "/api/alerts" && r.URL.Path != "/manage/alerts" && r.URL.Path != "/manage/unlock" && r.URL.Path != "/manage/service" {
 			view.ServeHTTP(w, r)
 			return
 		}
@@ -69,12 +78,21 @@ func liveHandler(h *store.History, live *service.Live, addr string, confirm func
 		if r.URL.Path == "/" && r.Method == "GET" {
 			http.SetCookie(w, &http.Cookie{Name: cookie, Value: token, Path: "/api/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
 		}
-		if strings.HasPrefix(r.URL.Path, "/api/") {
+		if !mock && strings.HasPrefix(r.URL.Path, "/api/") {
 			c, err := r.Cookie(cookie)
 			if err != nil || subtle.ConstantTimeCompare([]byte(c.Value), []byte(token)) != 1 {
 				http.Error(w, "Reload dashboard", 403)
 				return
 			}
+		}
+		if r.URL.Path == "/api/alerts" && inbox != nil {
+			if r.Method != "GET" {
+				http.Error(w, "GET only", 405)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(inbox.View())
+			return
 		}
 		if r.URL.Path == "/api/mcp-config" {
 			if r.Method != "GET" {
@@ -90,7 +108,7 @@ func liveHandler(h *store.History, live *service.Live, addr string, confirm func
 			json.NewEncoder(w).Encode(map[string]string{"command": path})
 			return
 		}
-		if r.URL.Path != "/manage/servers" && r.URL.Path != "/manage/unlock" && r.URL.Path != "/manage/service" {
+		if r.URL.Path != "/manage/alerts" && r.URL.Path != "/manage/servers" && r.URL.Path != "/manage/unlock" && r.URL.Path != "/manage/service" {
 			view.ServeHTTP(w, r)
 			return
 		}
@@ -119,6 +137,14 @@ func liveHandler(h *store.History, live *service.Live, addr string, confirm func
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
+		if r.URL.Path == "/manage/alerts" && (allowed || mock) {
+			if inbox == nil || stopping.Load() {
+				http.Error(w, "unavailable", 503)
+				return
+			}
+			manageAlerts(w, r, h, inbox)
+			return
+		}
 		if !allowed {
 			http.Error(w, "management approval required", 403)
 			return
@@ -131,10 +157,10 @@ func liveHandler(h *store.History, live *service.Live, addr string, confirm func
 			http.Error(w, "unavailable", 503)
 			return
 		}
-		manageServers(w, r, live)
+		manageServers(w, r, live, inbox)
 	})
 }
-func manageServers(w http.ResponseWriter, r *http.Request, live *service.Live) {
+func manageServers(w http.ResponseWriter, r *http.Request, live *service.Live, inbox *alerts.Center) {
 	http.NewResponseController(w).SetReadDeadline(time.Now().Add(5 * time.Second))
 	r.Body = http.MaxBytesReader(w, r.Body, 32768)
 	if r.ParseForm() != nil {
@@ -179,6 +205,9 @@ func manageServers(w http.ResponseWriter, r *http.Request, live *service.Live) {
 			problem = "invalid"
 		} else {
 			problem = live.Update(nil, id)
+			if problem == "" && inbox != nil {
+				problem = inbox.Change("remove", alerts.Card{Node: id}, 0, model.Snapshot{})
+			}
 		}
 	case "disconnect":
 		live.Disconnect(id)

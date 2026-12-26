@@ -27,11 +27,19 @@ class TestProbe(unittest.TestCase):
     def test_smi_without_power_support(self):
         failure = probe['subprocess'].CalledProcessError(1, 'nvidia-smi')
         row = b'0, A, A100, 10, 1000, 40000\n'
-        with patch.dict(probe, smi_power=True), patch.object(probe['subprocess'], 'check_output',
+        with patch.dict(probe, smi_fields=("power.draw",)), patch.object(probe['subprocess'], 'check_output',
                 side_effect=[b'', failure, row, b'', row]) as query:
             for _ in range(2):
                 self.assertIsNone(list(probe['smi']())[0][-2])
             self.assertNotIn('power.draw', query.call_args[0][0][1])
+
+    def test_health(self):
+        self.assertEqual(probe['nvml_health'](object(), None), {})
+        self.assertEqual(probe['health']('54', 'N/A'), {'temperatureC': 54})
+        self.assertEqual(probe['health']('N/A', '0'), {'eccUncorrected': 0})
+        row = b'0, A, A100, 10, 1000, 40000, 175.4, 64, 3\n'
+        with patch.object(probe['subprocess'], 'check_output', side_effect=[b'', row]):
+            self.assertEqual(list(probe['smi']())[0][-3], {'temperatureC': 64, 'eccUncorrected': 3})
 
     def test_measurement(self):
         # Simulate the whole time window without a GPU or a real clock.
@@ -92,7 +100,7 @@ class TestProbe(unittest.TestCase):
 
         ticks = iter([(100, 10), (200, 35)])
         output = io.StringIO()
-        with patch.dict(probe, nvml=nvml, smi=lambda: [(0, 'GPU', 14, 400, 1024, 120, [])],
+        with patch.dict(probe, nvml=nvml, smi=lambda: [(0, 'GPU', 14, 400, 1024, {"temperatureC": 49}, 120, [])],
                         cpu=lambda: next(ticks), ram=lambda: 22, read=lambda _: '300 12',
                         select=types.SimpleNamespace(select=lambda *a: ([1], [], [])),
                         os=types.SimpleNamespace(read=lambda *_: next(heartbeat))):

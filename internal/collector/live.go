@@ -18,13 +18,14 @@ var probe string
 
 // Decode into pointer fields so null and missing numbers cannot produce a free card.
 type cardReport struct {
-	Watts     json.RawMessage
-	Index     *int
-	Name      string
-	Util      *int
-	Used      *int `json:"usedMiB"`
-	Total     *int `json:"totalMiB"`
-	Processes *[]model.Process
+	TemperatureC, ECCUncorrected json.RawMessage
+	Watts                        json.RawMessage
+	Index                        *int
+	Name                         string
+	Util                         *int
+	Used                         *int `json:"usedMiB"`
+	Total                        *int `json:"totalMiB"`
+	Processes                    *[]model.Process
 }
 type report struct {
 	Probe    *model.ProbeStats
@@ -56,6 +57,14 @@ func decode(data []byte, owner string) (model.Node, bool) {
 			names = append(names, name)
 		}
 		g := model.GPU{Index: *v.Index, Util: *v.Util, Used: *v.Used, Total: *v.Total, Processes: *v.Processes}
+		var temp int
+		if json.Unmarshal(v.TemperatureC, &temp) == nil && temp > 0 && temp <= 150 {
+			g.Temperature = temp
+		}
+		var ecc *uint64
+		if json.Unmarshal(v.ECCUncorrected, &ecc) == nil && ecc != nil && *ecc < 1<<63 {
+			g.ECC = ecc
+		}
 		var watts float64
 		if json.Unmarshal(v.Watts, &watts) == nil && watts > 0 && watts <= 5000 {
 			g.Watts = watts

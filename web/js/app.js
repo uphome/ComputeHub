@@ -5,21 +5,24 @@ import { overview } from './overview.js';
 import { details } from './details.js';
 import { myTasks, tasks } from './tasks.js';
 import { serviceControls } from './management.js';
+import { alertPage, changeAlerts, syncAlerts } from './alerts.js';
 
 const $ = (id) => document.getElementById(id);
 const pages = {
   overview: ['grid', '集群总览'],
   servers: ['server', '服务器'],
   tasks: ['task', '我的任务'],
+  alerts: ['bell', '订阅通知'],
   settings: ['settings', '设置'],
 };
 const link = (id) =>
-  `<a href="#${id}" title="${pages[id][1]}">${icon(pages[id][0])}${pages[id][1]}${id === 'tasks' ? '<em id="mine"></em>' : ''}</a>`;
+  `<a href="#${id}" title="${pages[id][1]}">${icon(pages[id][0])}${pages[id][1]}${id === 'tasks' ? '<em id="mine"></em>' : id === 'alerts' ? '<em id="unread" hidden></em>' : ''}</a>`;
 $('nav').innerHTML =
   '<label>资源监控</label>' +
   link('overview') +
   link('servers') +
   link('tasks') +
+  link('alerts') +
   '<label>系统</label>' +
   link('settings');
 let history = [],
@@ -71,6 +74,7 @@ function status() {
 function render() {
   const s = history.at(-1);
   if (!s || !content.isConnected) return;
+  syncAlerts(s, render);
   const [route, id] = location.hash.slice(1).split('/');
   const page = route === 'node' ? 'servers' : Object.hasOwn(pages, route) ? route : 'overview';
   const label = route === 'node' ? id : pages[page][1];
@@ -94,7 +98,7 @@ function render() {
   const view = document.createElement('div');
   view.id = 'content';
   view.innerHTML =
-    route === 'node'
+    page === 'alerts' ? alertPage(s) : route === 'node'
       ? details(history, id)
       : page === 'servers'
         ? servers(s)
@@ -175,6 +179,8 @@ $('refresh').onclick = async () => {
   setTimeout(() => $('refresh')?.classList.remove('spin'), 550);
 };
 content.addEventListener('click', (e) => {
+  const alert = e.target.closest('[data-alert]');
+  if (alert) return changeAlerts(alert, history.at(-1), render);
   const toggle = e.target.closest('[data-task-group]');
   if (toggle) {
     const id = toggle.dataset.taskGroup;
@@ -211,6 +217,7 @@ content.addEventListener('click', (e) => {
   }
 });
 content.addEventListener('change', (e) => {
+  if (e.target.id === 'heat') return changeAlerts(e.target, history.at(-1), render);
   if (e.target.id === 'mcpClient') return selectClient(e.target.value, render);
   if (e.target.id === 'interval') {
     cadence = Number(e.target.value);

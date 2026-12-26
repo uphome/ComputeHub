@@ -3,10 +3,10 @@
 }
 :root {
   --ink: #17243b;
-  --muted: #697992;
+  --muted: #5f7089;
   --line: #e3e9f1;
   --paper: #fff;
-  --blue: #346af3;
+  --blue: #285dc9;
   --mint: #09aa80;
   --amber: #e89016;
   --shadow: 0 2px 4px #18305404;
@@ -105,6 +105,7 @@ nav a,
   gap: 13px;
 }
 nav a {
+  position: relative;
   margin: 5px 0;
   padding: 12px 15px;
   border-radius: 9px;
@@ -115,9 +116,9 @@ nav a:hover {
   color: white;
 }
 nav a.active {
-  background: #3169ee;
+  background: #223958;
   color: white;
-  box-shadow: 0 4px 12px #05183938;
+  box-shadow: inset 3px 0 #72ded2;
 }
 nav .icon {
   width: 19px;
@@ -258,12 +259,11 @@ select:hover {
     transform: rotate(360deg);
   }
 }
-.panel,
-.metric {
+.panel {
   border: 1px solid var(--line);
   background: white;
   box-shadow: var(--shadow);
-  border-radius: 14px;
+  border-radius: 10px;
   min-width: 0;
 }
 .section {
@@ -339,8 +339,10 @@ select:hover {
     flex-direction: column;
     gap: 3px;
     flex: 1;
-    padding: 6px;
+    white-space: nowrap;
+    padding: 6px 2px;
   }
+  nav a.active { box-shadow: inset 0 -2px #72ded2; }
   main {
     margin: 0;
     padding: 0 12px 94px;

@@ -1,81 +1,47 @@
-import { icon, esc, bar, gib, duration, spark, trends } from './charts.js';
+import { icon, esc, bar, gib, duration, trends } from './charts.js';
 import { gpuPower } from './power.js';
-export const states = { free: '空闲', shared: '可共享', busy: '忙碌', unknown: '未知' };
+import { states, temperature, watchProps } from './alerts.js';
 const legend = Object.entries({ ...states, unknown: '离线' })
   .map(([k, v]) => `<span class="legend ${k}">${v}</span>`)
   .join('');
-const metric = (i, label, num, tail, style, extra) => `<div class="metric ${style}">
- <div class="row"><span>${icon(i)}</span>${label}</div><div class="measure"><strong>${num}</strong><small>${tail}</small></div>${extra}</div>`;
 function metrics(history) {
   const { nodes, summary: s } = history.at(-1);
-  const last = history.slice(-40).filter((_, i) => i % 2);
-  return `<div class="metrics">
- ${metric(
-   'server',
-   '在线服务器',
-   s.online,
-   '/ ' + nodes.length,
-   'blue',
-   `<div class="miniNodes">${nodes
-     .slice(0, 6)
-     .map((n) => `<i class="${n.online ? '' : 'off'}"></i>`)
-     .join('')}</div>`,
- )}
- ${metric('gpu', '空闲 GPU', s.free, '/ ' + s.cards, 'green', `<span class="chip shared">${s.shared} 可共享</span>`)}
- ${metric(
-   'pulse',
-   'GPU 平均利用率',
-   s.util.toFixed(1),
-   '%',
-   'violet',
-   spark(
-     last.map((f) => f.summary.util),
-     'utilMini',
-     '#8359ee',
-     true,
-   ),
- )}
- ${metric(
-   'memory',
-   '显存占用',
-   ((100 * s.usedMiB) / (s.totalMiB || 1)).toFixed(1),
-   '%',
-   'sky',
-   spark(
-     last.map((f) => f.summary.usedMiB / 1024),
-     'memMini',
-     '#168dde',
-     true,
-   ),
- )}
- </div>`;
+  return `<dl class="capacity">
+    <div><dt>在线服务器</dt><dd>${s.online} <small>/ ${nodes.length}</small></dd></div>
+    <div><dt>空闲 GPU</dt><dd>${s.free} <small>/ ${s.cards}</small></dd></div>
+    <div><dt>可共享 GPU</dt><dd>${s.shared}</dd></div>
+    <div><dt>平均利用率</dt><dd>${s.util.toFixed(1)}<small>%</small></dd></div>
+    <div><dt>显存占用</dt><dd>${((100 * s.usedMiB) / (s.totalMiB || 1)).toFixed(1)}<small>%</small></dd></div>
+  </dl>`;
 }
+
+function tile(n, i) {
+  const g = n.online && n.gpus[i];
+  if (!g) return `<span class="tile unknown" title="离线">${i}<small>—</small></span>`;
+  const { active, action, attrs } = watchProps(n.id, g.index);
+  const hint = `GPU ${g.index} · ${states[g.state]} · ${g.util}% · ${gpuPower(g)} · ${temperature(g)} · 可用 ${gib(g.totalMiB - g.usedMiB)} GiB`;
+  return `<button class="tile ${g.state}" title="${hint} · 点击${action}" ${attrs}>
+    <span>${g.index}</span><small>${gpuPower(g, true)}</small>${active ? icon('bell') : ''}</button>`;
+}
+
 function gauge(v) {
   return `<div class="gauge">${bar(v, v >= 80 ? '#eea039' : '#5789f9')}${v}%</div>`;
 }
 export function matrix(nodes, full = false) {
   return `<section class="panel matrix">
- <div class="section"><h2>服务器概览</h2><div class="row key">${legend}</div>
+ <div class="section"><h2>服务器概览</h2><div class="row key">${legend}<small>点卡号订阅</small></div>
  ${full ? '' : '<a href="#servers" class="link">全部服务器' + icon('arrow') + '</a>'}</div>
  <div class="scroll"><div class="table">
- <div class="serverRow labels"><span>服务器</span><span>GPU 型号</span><span>GPU 分布 <small>编号 / 功率</small></span><span>CPU</span><span>内存</span><span></span></div>
+ <div class="serverRow labels"><span>服务器</span><span>GPU 型号</span><span>GPU 编号 / 功率 <small>点击卡号订阅</small></span><span>CPU</span><span>内存</span><span></span></div>
  ${nodes
    .map(
-     (n) => `<a class="serverRow ${n.online ? '' : 'offline'}" href="#node/${encodeURIComponent(n.id)}">
- <strong><i class="dot ${n.online ? '' : 'off'}"></i>${esc(n.id)}</strong>
+     (n) => `<div class="serverRow ${n.online ? '' : 'offline'}">
+ <a class="node-link" href="#node/${encodeURIComponent(n.id)}">
+ <strong><i class="dot ${n.online ? '' : 'off'}"></i>${esc(n.id)}</strong></a>
  <span>${n.count ? esc(n.model) : '—'} <small>${n.count ? '× ' + n.count : ''}</small></span>
- <div class="tiles">${!n.online && !n.count ? '<small>未连接</small>' : ''}${Array.from(
-   { length: n.count },
-   (_, i) => {
-     const g = n.gpus[i];
-     const hint = g
-       ? `GPU ${g.index} · ${states[g.state]} · ${g.util}% · 功率 ${gpuPower(g)} · 可用 ${gib(g.totalMiB - g.usedMiB)} GiB`
-       : '离线';
-     return `<span class="tile ${g?.state || 'unknown'}" title="${hint}"><span>${g?.index ?? i}</span><small>${gpuPower(g, true)}</small></span>`;
-   },
- ).join('')}</div>
+ <div class="tiles">${!n.online && !n.count ? '<small>未连接</small>' : ''}${Array.from({ length: n.count }, (_, i) => tile(n, i)).join('')}</div>
  ${n.online ? gauge(n.cpu) + gauge(n.ram) : '<span>—</span><span>—</span>'}
- ${icon('chevron')}</a>`,
+ ${icon('chevron')}</div>`,
    )
    .join('')}
  </div></div></section>`;

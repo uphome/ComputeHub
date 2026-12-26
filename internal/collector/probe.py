@@ -81,6 +81,32 @@ def nvml_watts(lib, dev):
     return None
 
 
+def health(temp, ecc):
+    result = {}
+    for name, value, maximum in (("temperatureC", temp, 150), ("eccUncorrected", ecc, (1 << 63) - 1)):
+        try:
+            number = int(value)
+            if 0 <= number <= maximum:
+                result[name] = number
+        except (ValueError, TypeError):
+            pass
+    return result
+
+
+def nvml_health(lib, dev):
+    temp, ecc = c.c_uint(), c.c_ulonglong()
+    try:
+        temp = temp.value if lib.nvmlDeviceGetTemperature(dev, 0, c.byref(temp)) == 0 else None
+    except Exception:
+        temp = None
+    try:
+        # Uncorrected errors since driver load. Some boards do not support ECC.
+        ecc = ecc.value if lib.nvmlDeviceGetTotalEccErrors(dev, 1, 0, c.byref(ecc)) == 0 else None
+    except Exception:
+        ecc = None
+    return health(temp, ecc)
+
+
 def nvml():
     lib = c.CDLL("libnvidia-ml.so.1")
 
@@ -109,7 +135,7 @@ def nvml():
             n = c.c_uint(64)
             buf = (Process * n.value)()
             check(lib.nvmlDeviceGetComputeRunningProcesses_v3(dev, c.byref(n), buf))
-            yield i, name, util.gpu, mem.used // 1048576, mem.total // 1048576, nvml_watts(lib, dev), [p.pid for p in buf[:n.value]]
+            yield i, name, util.gpu, mem.used // 1048576, mem.total // 1048576, nvml_health(lib, dev), nvml_watts(lib, dev), [p.pid for p in buf[:n.value]]
 
     return sample
 
@@ -121,28 +147,30 @@ def query(group, fields):
     return csv.reader(raw.decode().splitlines(), skipinitialspace=True)
 
 
-smi_power = True
+smi_fields = ("power.draw", "temperature.gpu", "ecc.errors.uncorrected.volatile.total")
 
 
 def smi():
-    global smi_power
+    global smi_fields
     apps = {}
     for uuid, pid in query("compute-apps", "gpu_uuid,pid"):
         apps.setdefault(uuid, []).append(int(pid))
     seen = set()
     fields = "index,uuid,name,utilization.gpu,memory.used,memory.total"
-    try:
-        rows = query("gpu", fields + (",power.draw" if smi_power else ""))
-    except subprocess.CalledProcessError:
-        if not smi_power:
-            raise
-        rows = query("gpu", fields)
-        smi_power = False
+    while True:
+        try:
+            rows = query("gpu", ",".join((fields,) + smi_fields))
+            break
+        except subprocess.CalledProcessError:
+            if not smi_fields:
+                raise
+            smi_fields = smi_fields[:-1]
     for row in rows:
         i, uuid, name, util, used, total = row[:6]
         seen.add(uuid)
-        watts = gpu_watts(row[6]) if len(row) == 7 else None
-        yield int(i), name, int(util), int(used), int(total), watts, apps.get(uuid, [])
+        watts = gpu_watts(row[6]) if len(row) >= 7 else None
+        sensors = health(row[7] if len(row) > 7 else None, row[8] if len(row) > 8 else None)
+        yield int(i), name, int(util), int(used), int(total), sensors, watts, apps.get(uuid, [])
     if not seen or set(apps) - seen:
         raise ValueError("incomplete device mapping")
 
@@ -201,9 +229,10 @@ def main():
             rows = list(sample())
         uptime = float(read("/proc/uptime").split()[0])
         cards = []
-        for index, name, util, used, total, watts, pids in rows:
+        for index, name, util, used, total, sensors, watts, pids in rows:
             cards.append(dict(index=index, name=name, util=util, usedMiB=used, totalMiB=total,
                               processes=[process(pid, uptime) for pid in sorted(set(pids))]))
+            cards[-1].update(sensors)
             if watts:
                 cards[-1]["watts"] = watts
         current = cpu()

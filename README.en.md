@@ -77,6 +77,16 @@ Open **服务管理** in the top right to restart (**重启服务**) or stop (**
 
 After the first valid sample, network failures and timeouts trigger retries after 5, 10, 30 and 60 seconds, then once per minute. Use **停止重连** to cancel. Authentication and host key failures stop retries. Stale readings are excluded from available capacity.
 
+## Watch a GPU
+
+In the source build, click a GPU index in the overview or **订阅** on its detail card. Click again to unsubscribe. Watches follow the server ID and GPU index. Check them after hardware changes. The first management action requires local approval.
+
+- A busy or shared GPU must stay free for at least 10 seconds. A new workload arms the next alert.
+- A GPU reaching 85 °C for 30 seconds, a new uncorrectable ECC error or a missing GPU for 30 seconds on an online node triggers a health alert. Driver support varies.
+- Only watched hosts generate connection alerts, once per unexpected outage lasting at least 15 seconds. A lost SSH connection does not confirm a power failure.
+
+Open **订阅通知** to change the temperature threshold, test or mute Windows desktop notifications and review the last 50 events since startup. The browser can be closed. Keep the computer awake and ComputeHub running. Windows notification settings can suppress banners. Mock mode and other platforms use the in-app inbox only. The v0.3.1 binary predates this feature.
+
 ## Use with Codex
 
 In the live dashboard, open **设置 → AI 集成**, select Codex, then choose **生成配置** and **复制配置**. The snippet includes the actual executable path and port. JSON snippets for Cursor and Claude Code are also available.

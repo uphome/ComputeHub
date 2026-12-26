@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"time"
 
+	"computehub/internal/alerts"
 	"computehub/internal/api"
 	"computehub/internal/collector"
 	"computehub/internal/connection"
@@ -63,6 +64,7 @@ func main() {
 	now := time.Now().Truncate(time.Second)
 	var source collector.Source
 	var live *service.Live
+	var alertPath string
 	if *mock {
 		source = collector.Mock{Start: now}
 		for i := 299; i > 0; i-- {
@@ -73,6 +75,7 @@ func main() {
 		if err != nil {
 			failStartup("无法找到本机用户配置目录。", err)
 		}
+		alertPath = filepath.Join(dir, "ComputeHub", "alerts.json")
 		live, err = service.NewLive(filepath.Join(dir, "ComputeHub", "servers.json"))
 		if err != nil {
 			failStartup("无法读取服务器列表，请检查 ComputeHub 配置目录中的 servers.json。", err)
@@ -92,7 +95,13 @@ func main() {
 		source = live
 		log.Printf("Configured nodes: %d", len(live.Profiles()))
 	}
-	collect := func(t time.Time) { h.Add(service.Prepare(source.Sample(t.Truncate(time.Second)))) }
+	inbox := alerts.New(alertPath)
+	go inbox.Run(ctx, alerts.Notify)
+	collect := func(t time.Time) {
+		s := service.Prepare(source.Sample(t.Truncate(time.Second)))
+		s.AlertsVersion = inbox.Observe(s)
+		h.Add(s)
+	}
 	collect(now)
 	go func() {
 		ticker := time.NewTicker(time.Second)
@@ -107,7 +116,7 @@ func main() {
 		}
 	}()
 	commands := make(chan string, 1)
-	handler := api.Dashboard(h, live, addr, commands)
+	handler := api.Dashboard(h, live, addr, commands, inbox)
 	srv := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
 
 	log.Printf("ComputeHub | mock=%t | http://%s", *mock, addr)

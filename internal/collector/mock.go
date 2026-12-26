@@ -65,6 +65,7 @@ func (m Mock) Sample(at time.Time) model.Snapshot {
 						}
 					}
 				}
+				g.Temperature = 32 + g.Util/2
 				g.Watts = float64(26 + 3*g.Util)
 				n.GPUs = append(n.GPUs, g)
 			}

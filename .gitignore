@@ -11,6 +11,7 @@ Thumbs.db
 # Local SSH settings and private credentials
 .ssh/
 servers.json
+alerts.json
 known_hosts
 .env
 .env.*

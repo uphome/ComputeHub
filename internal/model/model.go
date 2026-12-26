@@ -7,16 +7,18 @@ type Process struct {
 	Seconds int    `json:"seconds"`
 }
 type GPU struct {
-	Watts     float64   `json:"watts,omitempty"`
-	Processes []Process `json:"processes,omitempty"`
-	Index     int       `json:"index"`
-	Util      int       `json:"util"`
-	Used      int       `json:"usedMiB"`
-	Total     int       `json:"totalMiB"`
-	User      string    `json:"user,omitempty"`
-	Task      string    `json:"task,omitempty"`
-	Seconds   int       `json:"seconds"`
-	State     string    `json:"state"`
+	Temperature int       `json:"temperatureC,omitempty"`
+	ECC         *uint64   `json:"eccUncorrected,omitempty"`
+	Watts       float64   `json:"watts,omitempty"`
+	Processes   []Process `json:"processes,omitempty"`
+	Index       int       `json:"index"`
+	Util        int       `json:"util"`
+	Used        int       `json:"usedMiB"`
+	Total       int       `json:"totalMiB"`
+	User        string    `json:"user,omitempty"`
+	Task        string    `json:"task,omitempty"`
+	Seconds     int       `json:"seconds"`
+	State       string    `json:"state"`
 }
 type ProbeStats struct {
 	Seconds     int     `json:"seconds"`
@@ -77,9 +79,10 @@ type Summary struct {
 	Total  int     `json:"totalMiB"`
 }
 type Snapshot struct {
-	At      int64   `json:"at"`
-	Mock    bool    `json:"mock"`
-	Owner   string  `json:"owner"`
-	Nodes   []Node  `json:"nodes"`
-	Summary Summary `json:"summary"`
+	AlertsVersion uint64  `json:"alertsVersion,omitempty"`
+	At            int64   `json:"at"`
+	Mock          bool    `json:"mock"`
+	Owner         string  `json:"owner"`
+	Nodes         []Node  `json:"nodes"`
+	Summary       Summary `json:"summary"`
 }
