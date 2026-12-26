@@ -1,27 +1,88 @@
-.capacity {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin: 0;
-  padding: 4px 0 8px;
-}
-.capacity div { padding-left: clamp(16px, 2vw, 40px); border-left: 1px solid #d5deeb; }
-.capacity div:first-child { padding-left: 2px; border: 0; }
-.capacity dt { color: #4d607b; font-size: 13px; }
-.capacity dd { margin: 5px 0 0; font-size: 30px; font-weight: 600; line-height: 1.2; }
-.capacity small { font-size: 16px; font-weight: 400; }
-.capacity div:nth-child(2) dd { color: #007958; }
+.metrics,
 .bottom,
 .cards {
   display: grid;
   gap: 16px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+.metric {
+  padding: 16px 19px;
+  border-radius: 14px;
+}
+.blue {
+  --tone: #356ff8;
+  --soft: #eaf1ff;
+}
+.green {
+  --tone: #059d75;
+  --soft: #dcf8ef;
+}
+.violet {
+  --tone: #7a50e4;
+  --soft: #f1eaff;
+}
+.sky {
+  --tone: #148cda;
+  --soft: #e5f6ff;
+}
+.metric .row {
+  font-size: 13px;
+  font-weight: 500;
+  color: #53647d;
+}
+.metric .row span,
 .choice > span {
   display: grid;
   place-items: center;
   border-radius: 9px;
   height: 32px;
   width: 32px;
+  background: var(--soft);
+  color: var(--tone);
+}
+.metric .row .icon {
+  width: 20px;
+  height: 20px;
+}
+.measure {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-top: 12px;
+  line-height: 1.2;
+}
+.measure strong {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+.measure small {
+  font-size: 15px;
+}
+.metric .spark,
+.miniNodes,
+.metric .chip {
+  margin-left: auto;
+  align-self: center;
+}
+.metric .spark {
+  height: 30px;
+  width: 33%;
+  min-width: 28px;
+  flex-shrink: 1;
+}
+.miniNodes {
+  display: flex;
+  gap: 4px;
+}
+.miniNodes i {
+  width: 7px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--blue);
+}
+.miniNodes .off {
+  background: #e2e9f4;
 }
 .free {
   --t: #067f60;
@@ -322,6 +383,12 @@
   border: 0;
 }
 @media (max-width: 1260px) {
+  .metric {
+    padding: 14px;
+  }
+  .metric .spark {
+    width: 27%;
+  }
   .gauge {
     margin-right: 10px;
   }
@@ -340,8 +407,10 @@
   .bottom {
     grid-template-columns: minmax(0, 1fr);
   }
-  .capacity dd { font-size: 24px; }
-  .capacity small { font-size: 13px; }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
   .key {
     margin-left: 0;
   }
@@ -354,11 +423,45 @@
     width: 100%;
     gap: 13px;
   }
-  .capacity { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 15px; }
-  .capacity div { padding-left: 12px; }
-  .capacity div:nth-child(4) { padding-left: 2px; border-left: none; }
-  .capacity dt { font-size: 12px; }
-  .capacity dd { font-size: 22px; }
+  .measure strong {
+    font-size: 24px;
+  }
+  .metric .row {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .metric .row span {
+    height: 23px;
+    width: 23px;
+  }
+  .metric .row .icon {
+    width: 15px;
+    height: 15px;
+  }
+  .metric {
+    padding: 11px;
+  }
+  .measure {
+    margin-top: 7px;
+    gap: 4px;
+  }
+  .measure small {
+    font-size: 12px;
+  }
+  .metric .chip {
+    font-size: 10px;
+    padding: 3px 4px;
+  }
+  .miniNodes {
+    gap: 2px;
+  }
+  .miniNodes i {
+    width: 5px;
+    height: 16px;
+  }
+  .metric .spark {
+    height: 20px;
+  }
   .serverRow {
     display: flex;
     flex-wrap: wrap;

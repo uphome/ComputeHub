@@ -1,18 +1,54 @@
-import { icon, esc, bar, gib, duration, trends } from './charts.js';
+import { icon, esc, bar, gib, duration, spark, trends } from './charts.js';
 import { gpuPower } from './power.js';
 import { states, temperature, watchProps } from './alerts.js';
 const legend = Object.entries({ ...states, unknown: '离线' })
   .map(([k, v]) => `<span class="legend ${k}">${v}</span>`)
   .join('');
+const metric = (i, label, num, tail, style, extra) => `<div class="panel metric ${style}">
+ <div class="row"><span>${icon(i)}</span>${label}</div><div class="measure"><strong>${num}</strong><small>${tail}</small>${extra}</div></div>`;
 function metrics(history) {
   const { nodes, summary: s } = history.at(-1);
-  return `<dl class="capacity">
-    <div><dt>在线服务器</dt><dd>${s.online} <small>/ ${nodes.length}</small></dd></div>
-    <div><dt>空闲 GPU</dt><dd>${s.free} <small>/ ${s.cards}</small></dd></div>
-    <div><dt>可共享 GPU</dt><dd>${s.shared}</dd></div>
-    <div><dt>平均利用率</dt><dd>${s.util.toFixed(1)}<small>%</small></dd></div>
-    <div><dt>显存占用</dt><dd>${((100 * s.usedMiB) / (s.totalMiB || 1)).toFixed(1)}<small>%</small></dd></div>
-  </dl>`;
+  const last = history.slice(-40).filter((_, i, frames) => (frames.length - i) % 2 === 1);
+  return `<div class="metrics">
+ ${metric(
+   'server',
+   '在线服务器',
+   s.online,
+   '/ ' + nodes.length,
+   'blue',
+   `<div class="miniNodes" aria-hidden="true">${nodes
+     .slice(0, 6)
+     .map((n) => `<i class="${n.online ? '' : 'off'}"></i>`)
+     .join('')}</div>`,
+ )}
+ ${metric('gpu', '空闲 GPU', s.free, '/ ' + s.cards, 'green', `<span class="chip shared">${s.shared} 可共享</span>`)}
+ ${metric(
+   'pulse',
+   'GPU 平均利用率',
+   s.util.toFixed(1),
+   '%',
+   'violet',
+   spark(
+     last.map((f) => f.summary.util),
+     'utilMini',
+     '#8359ee',
+     true,
+   ),
+ )}
+ ${metric(
+   'memory',
+   '显存占用',
+   ((100 * s.usedMiB) / (s.totalMiB || 1)).toFixed(1),
+   '%',
+   'sky',
+   spark(
+     last.map((f) => (100 * f.summary.usedMiB) / (f.summary.totalMiB || 1)),
+     'memMini',
+     '#168dde',
+     true,
+   ),
+ )}
+ </div>`;
 }
 
 function tile(n, i) {
